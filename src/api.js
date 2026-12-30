@@ -1,3 +1,4 @@
+import { admin } from './admin.js';
 // নতুন ব্যাকএন্ড (D1 + R2): প্রোডাক্ট, ব্যানার, সেটিংস, কুপন, অর্ডার
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (error, status = 400) => json({ error }, status);
@@ -71,6 +72,7 @@ async function placeOrder(request, env) {
 
 export async function api(request, env, url) {
   const route = `${request.method} ${url.pathname}`;
+  if (url.pathname.startsWith('/api/admin/')) return admin(request, env, url);
   if (route === 'GET /api/products') return json((await all(env, 'SELECT * FROM products ORDER BY created_at DESC')).map(product));
   if (route === 'GET /api/banners') return json(await all(env, 'SELECT * FROM hero_banners WHERE is_active=1 ORDER BY sort_order, created_at DESC'));
   if (route === 'GET /api/settings') return json(await settings(env));
