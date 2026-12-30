@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIMORINA FASHION — লেডিস থ্রি-পিস</title>
+  <meta name="description" content="SIMORINA FASHION — ঢাকা থেকে লেডিস থ্রি-পিস। WhatsApp-এ অর্ডার করুন।">
+  <meta property="og:title" content="SIMORINA FASHION">
+  <meta property="og:description" content="লেডিস থ্রি-পিস — WhatsApp-এ অর্ডার করুন">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://happy-web-blush-two.vercel.app/">
+  <meta property="og:image" content="https://happy-web-blush-two.vercel.app/api/og">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/images/brand/logo.png">
+  <link rel="preconnect" href="https://mpftrnycvwoqooxuhbil.supabase.co">
+  <link rel="preconnect" href="https://mpftrnycvwoqooxuhbil.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="shop">
+  <header class="header">
+    <div class="wrap header-row">
+      <a href="/" class="brand" data-nav>
+        <img src="assets/images/brand/logo.png" alt="SIMORINA লোগো">
+        <span>SIMORINA <small>FASHION</small></span>
+      </a>
+      <label class="search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="search" type="search" placeholder="খুঁজুন / Search..." aria-label="Search">
+      </label>
+      <a class="inquiry" href="tel:01922261868"><span>Order inquiry</span><b>01922261868</b></a>
+      <a class="icon-btn phone-btn" href="tel:01922261868" aria-label="ফোন করুন: 01922261868"><img src="assets/images/brand/phone.png" alt=""></a>
+      <button class="icon-btn account-btn" data-mob="account" aria-label="অ্যাকাউন্ট">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      </button>
+      <button id="cartBtn" class="icon-btn" aria-label="কার্ট">
+        <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4ZM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
+        <span id="cartCount" class="badge">0</span>
+      </button>
+    </div>
+    <nav class="wrap nav" id="nav"></nav>
+  </header>
+
+  <main>
+    <div class="wrap product-page" id="productPage" hidden></div>
+
+    <section class="hero wrap" id="hero" aria-busy="true"></section>
+
+    <div id="sections" hidden></div>
+
+    <section class="wrap" id="products">
+      <h2 id="listTitle" class="sec-title">All Products</h2>
+      <div class="shop-bar">
+        <select id="sort" aria-label="সাজান">
+          <option value="">নতুন আগে</option>
+          <option value="low">দাম: কম থেকে বেশি</option>
+          <option value="high">দাম: বেশি থেকে কম</option>
+        </select>
+      </div>
+      <div class="shop-layout">
+        <aside class="filters-side" id="filters" aria-label="ফিল্টার"></aside>
+        <div class="grid" id="grid"><p class="empty">লোড হচ্ছে...</p></div>
+      </div>
+    </section>
+
+    <div id="community" hidden></div>
+    <div class="wrap blog-page" id="blogPage" hidden></div>
+    <div class="wrap account-page" id="accountPage" hidden></div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <details class="f-acc"><summary>Information</summary>
+        <button class="flink" data-policy="about">About us</button>
+        <a class="flink" href="/blog" data-nav>Blog</a>
+      </details>
+      <details class="f-acc"><summary>Policies</summary>
+        <button class="flink" data-policy="cookie">Cookie policy</button>
+        <button class="flink" data-policy="delivery">Delivery policy</button>
+        <button class="flink" data-policy="privacy">Privacy policy</button>
+        <button class="flink" data-policy="return">Refund &amp; return policy</button>
+      </details>
+      <details class="f-acc"><summary>Customer Service</summary>
+        <button class="flink" data-policy="contact">Contact us</button>
+        <button class="flink" data-policy="faq">FAQs</button>
+        <button class="flink" data-policy="track">Track order</button>
+        <p id="contactInfo"></p>
+      </details>
+      <p class="ssl"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>SSL</b> Secured · 100% Safe Checkout</span></p>
+      <div class="social"><a id="fbLink" target="_blank" rel="noopener" aria-label="Facebook" hidden><svg viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v7h4v-7h3l1-4h-4V8z"/></svg></a><a id="igLink" target="_blank" rel="noopener" aria-label="Instagram" hidden><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="7" r="1.3"/></svg></a><a id="ttLink" target="_blank" rel="noopener" aria-label="TikTok" hidden><svg viewBox="0 0 24 24"><path d="M14 3h3c.3 2.6 1.8 4.200 4 4.500v3c-1.500 0-2.800-.500-4-1.300V15a6 6 0 1 1-6-6v3.200a2.800 2.800 0 1 0 3 2.800z"/></svg></a><a id="ytLink" target="_blank" rel="noopener" aria-label="YouTube" hidden><svg viewBox="0 0 24 24"><path d="M22 8.500c-.200-1.600-1-2.500-2.700-2.700C17.500 5.500 12 5.500 12 5.500s-5.500 0-7.300.3C3 6 2.200 6.900 2 8.500a30 30 0 0 0 0 7c.200 1.600 1 2.500 2.700 2.700 1.800.3 7.300.3 7.300.3s5.500 0 7.300-.3c1.700-.2 2.500-1.100 2.700-2.700a30 30 0 0 0 0-7zM10 15V9l5.500 3z"/></svg></a></div>
+    </div>
+    <div class="footer-bar">
+      <p class="wrap copy">© <span id="year"></span> SIMORINA FASHION — All rights reserved.</p>
+    </div>
+  </footer>
+  <nav class="bottom-nav" aria-label="মোবাইল মেনু">
+    <button data-mob="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg>HOME</button>
+    <button data-mob="menu"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>MENU</button>
+    <button data-mob="cart" class="mid"><span class="bubble"><svg viewBox="0 0 24 24"><path d="M5 8h14l1 13H4ZM8 8a4 4 0 0 1 8 0"/></svg><span id="cartCount2" class="badge">0</span></span>CART</button>
+    <button data-mob="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>SEARCH</button>
+    <button data-mob="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>ACCOUNT</button>
+  </nav>
+  <a id="msgFloat" class="msg-float" target="_blank" rel="noopener" aria-label="Facebook-এ মেসেজ করুন">
+    <img src="assets/images/brand/messenger.svg" alt="">
+  </a>
+  <a id="waFloat" class="wa-float" target="_blank" rel="noopener" aria-label="WhatsApp-এ মেসেজ করুন">
+    <img src="assets/images/brand/whatsapp.svg" alt="">
+  </a>
+</div>
+
+
+<div class="overlay" id="overlay" hidden></div>
+<aside class="drawer" id="drawer" aria-label="কার্ট"></aside>
+<aside class="drawer left" id="menuDrawer" aria-label="মেনু"></aside>
+<div class="modal" id="modal" role="dialog" aria-modal="true" hidden></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="script.js"></script>
+</body>
+</html>
