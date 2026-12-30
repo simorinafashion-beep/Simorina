@@ -1,0 +1,89 @@
+// নতুন ব্যাকএন্ড (D1 + R2): প্রোডাক্ট, ব্যানার, সেটিংস, কুপন, অর্ডার
+const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+const fail = (error, status = 400) => json({ error }, status);
+const all = async (env, sql, ...args) => (await env.DB.prepare(sql).bind(...args).all()).results;
+const one = (env, sql, ...args) => env.DB.prepare(sql).bind(...args).first();
+
+const product = p => ({ ...p, categories: JSON.parse(p.categories), colors: JSON.parse(p.colors),
+  sizes: JSON.parse(p.sizes), images: JSON.parse(p.images), in_stock: !!p.in_stock });
+
+async function settings(env) {
+  const row = await one(env, 'SELECT data FROM site_settings WHERE id=1');
+  return row ? JSON.parse(row.data) : {};
+}
+
+async function discountFor(env, code, subtotal) {
+  const c = await one(env, `SELECT * FROM coupons WHERE code=? AND active=1 AND min_order<=?
+    AND (expiry_date IS NULL OR expiry_date>=date('now','+6 hours'))
+    AND (max_uses IS NULL OR used_count<max_uses)`, code, subtotal);
+  if (!c) return null;
+  return Math.min(subtotal, Math.floor(c.discount_type === 'percent' ? subtotal * c.discount_value / 100 : c.discount_value));
+}
+
+const text = (v, min, max) => typeof v === 'string' && v.trim().length >= min && v.trim().length <= max ? v.trim() : null;
+const newCode = () => '#ORD-' + Array.from(crypto.getRandomValues(new Uint8Array(4)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
+
+async function placeOrder(request, env) {
+  const b = await request.json().catch(() => null);
+  if (!b) return fail('invalid request');
+  const name = text(b.customer_name, 2, 80), address = text(b.address, 8, 400), phone = text(b.phone, 11, 11);
+  if (!name || !address || !/^01[3-9]\d{8}$/.test(phone || '')) return fail('invalid customer details');
+  if (!['inside', 'outside'].includes(b.delivery_area)) return fail('invalid delivery area');
+  if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > 30) return fail('invalid items');
+
+  const recent = await one(env, `SELECT count(*) n FROM orders WHERE phone=? AND manual=0
+    AND created_at>strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 hour')`, phone);
+  if (recent.n >= 3) return fail('too many orders', 429);
+
+  const items = [];
+  let subtotal = 0;
+  for (const item of b.items) {
+    const row = await one(env, 'SELECT * FROM products WHERE id=? AND in_stock=1', String(item?.product_id || ''));
+    if (!row) return fail('product unavailable');
+    const p = product(row), qty = item.qty;
+    if (!Number.isInteger(qty) || qty < 1 || qty > 20 || !p.sizes.includes(item.size) || !p.colors.includes(item.color)) return fail('invalid item');
+    const price = p.sale_price ?? p.price;
+    subtotal += price * qty;
+    items.push({ product_id: p.id, sku: p.sku, name: p.title, size: item.size, color: item.color, qty, price });
+  }
+
+  const s = (await settings(env)).settings || {};
+  const delivery = Number(b.delivery_area === 'inside' ? s.feeInside ?? 80 : s.feeOutside ?? 150);
+  const coupon = String(b.coupon_code || '').trim().toUpperCase() || null;
+  let discount = 0;
+  if (coupon) {
+    discount = await discountFor(env, coupon, subtotal);
+    if (discount === null) return fail('invalid coupon');
+    const used = await env.DB.prepare('UPDATE coupons SET used_count=used_count+1 WHERE code=? AND (max_uses IS NULL OR used_count<max_uses)').bind(coupon).run();
+    if (!used.meta.changes) return fail('invalid coupon');
+  }
+  const total = subtotal - discount + delivery, order_code = newCode();
+  try {
+    await env.DB.prepare(`INSERT INTO orders (order_code,customer_name,phone,address,delivery_area,items,subtotal,delivery_charge,total,coupon_code,discount)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(order_code, name, phone, address, b.delivery_area, JSON.stringify(items), subtotal, delivery, total, coupon, discount).run();
+  } catch (e) {
+    if (coupon) await env.DB.prepare('UPDATE coupons SET used_count=used_count-1 WHERE code=?').bind(coupon).run();
+    console.error(e);
+    return fail('order failed, try again', 500);
+  }
+  return json({ order_code, subtotal, delivery_charge: delivery, discount, total }, 201);
+}
+
+export async function api(request, env, url) {
+  const route = `${request.method} ${url.pathname}`;
+  if (route === 'GET /api/products') return json((await all(env, 'SELECT * FROM products ORDER BY created_at DESC')).map(product));
+  if (route === 'GET /api/banners') return json(await all(env, 'SELECT * FROM hero_banners WHERE is_active=1 ORDER BY sort_order, created_at DESC'));
+  if (route === 'GET /api/settings') return json(await settings(env));
+  if (route === 'POST /api/coupon') {
+    const b = await request.json().catch(() => ({}));
+    return json({ discount: await discountFor(env, String(b?.code || '').trim().toUpperCase(), Number(b?.subtotal) || 0) });
+  }
+  if (route === 'POST /api/orders') return placeOrder(request, env);
+  return fail('not found', 404);
+}
+
+export async function media(env, url) {
+  const file = await env.MEDIA.get(decodeURIComponent(url.pathname.slice('/media/'.length)));
+  if (!file) return new Response('Not found', { status: 404 });
+  return new Response(file.body, { headers: { 'Content-Type': file.httpMetadata?.contentType || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000' } });
+}

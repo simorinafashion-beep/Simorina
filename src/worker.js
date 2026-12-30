@@ -1,4 +1,5 @@
 // SIMORINA FASHION — Cloudflare Worker: শেয়ার প্রিভিউ, সাইটম্যাপ ও পেজ রাউটিং
+import { api, media } from './api.js';
 const DB = 'https://mpftrnycvwoqooxuhbil.supabase.co';
 const KEY = 'sb_publishable_Ndza8y9YaFsGokvq8vlJjA_VpnoDKcp'; // পাবলিক key
 const OLD_SITE = 'https://happy-web-blush-two.vercel.app';     // index.html-এর meta ট্যাগে থাকা ঠিকানা
@@ -81,6 +82,8 @@ export default {
     if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\n\nSitemap: ${url.origin}/sitemap.xml\n`);
     if (path === '/sitemap.xml') return sitemap(url.origin);
     if (path === '/api/og') return ogImage(env, url);
+    if (path.startsWith('/api/')) return api(request, env, url);
+    if (path.startsWith('/media/')) return media(env, url);
     const item = path.match(/^\/(product|blog)\/([^/]+)\/?$/);
     if (item) return page(env, url.origin, item[1], item[2]);
     if (/^\/$|^\/(product|blog|review|account|privacy)\/?$|^\/category\/[^/]+\/?$/.test(path)) return page(env, url.origin);
