@@ -5,5 +5,10 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/"] },
   "images": { "binding": "IMAGES" },
   "d1_databases": [{ "binding": "DB", "database_name": "simorina-db", "database_id": "195a38c7-1fc3-4249-aed5-477b25a03d5d" }],
-  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "simorina-images" }]
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "simorina-images" }],
+  "previews": {
+    "images": { "binding": "IMAGES" },
+    "d1_databases": [{ "binding": "DB", "database_name": "simorina-db", "database_id": "195a38c7-1fc3-4249-aed5-477b25a03d5d" }],
+    "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "simorina-images" }]
+  }
 }
