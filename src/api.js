@@ -1,4 +1,5 @@
 import { admin } from './admin.js';
+import { auth, customer } from './auth.js';
 // নতুন ব্যাকএন্ড (D1 + R2): প্রোডাক্ট, ব্যানার, সেটিংস, কুপন, অর্ডার
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (error, status = 400) => json({ error }, status);
@@ -60,8 +61,8 @@ async function placeOrder(request, env) {
   }
   const total = subtotal - discount + delivery, order_code = newCode();
   try {
-    await env.DB.prepare(`INSERT INTO orders (order_code,customer_name,phone,address,delivery_area,items,subtotal,delivery_charge,total,coupon_code,discount)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(order_code, name, phone, address, b.delivery_area, JSON.stringify(items), subtotal, delivery, total, coupon, discount).run();
+    await env.DB.prepare(`INSERT INTO orders (order_code,customer_name,phone,address,delivery_area,items,subtotal,delivery_charge,total,coupon_code,discount,user_id)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).bind(order_code, name, phone, address, b.delivery_area, JSON.stringify(items), subtotal, delivery, total, coupon, discount, (await customer(request, env))?.id ?? null).run();
   } catch (e) {
     if (coupon) await env.DB.prepare('UPDATE coupons SET used_count=used_count-1 WHERE code=?').bind(coupon).run();
     console.error(e);
@@ -72,6 +73,7 @@ async function placeOrder(request, env) {
 
 export async function api(request, env, url) {
   const route = `${request.method} ${url.pathname}`;
+  if (url.pathname.startsWith('/api/auth/')) return auth(request, env, url);
   if (url.pathname.startsWith('/api/admin/')) return admin(request, env, url);
   if (route === 'GET /api/products') return json((await all(env, 'SELECT * FROM products ORDER BY created_at DESC')).map(product));
   if (route === 'GET /api/banners') return json(await all(env, 'SELECT * FROM hero_banners WHERE is_active=1 ORDER BY sort_order, created_at DESC'));

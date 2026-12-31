@@ -89,6 +89,27 @@ function loadSupabase() {
   });
 }
 
+/* কাস্টমার অ্যাকাউন্ট: Cloudflare ব্যাকএন্ড */
+const authCall = async (path, body) => {
+  try {
+    const r = await fetch('/api/auth/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    const data = await r.json();
+    return r.ok ? { data, error: null } : { data: {}, error: { message: data.error } };
+  } catch (e) { return { data: {}, error: { message: e.message } }; }
+};
+const withSession = r => ({ data: { user: r.data.user, session: r.data.user ? { user: r.data.user } : null }, error: r.error });
+const accountDb = {
+  auth: {
+    onAuthStateChange() {},
+    getSession: async () => withSession(await authCall('me')),
+    signUp: async c => withSession(await authCall('signup', { email: c.email, password: c.password, ...c.options.data })),
+    signInWithPassword: async c => withSession(await authCall('login', c)),
+    signOut: () => authCall('logout', {}),
+    updateUser: async c => { const r = await authCall('update', c.data || c); return { data: { user: r.data.user }, error: r.error }; }
+  },
+  from: () => { const q = { select: () => q, eq: () => q, order: () => q, limit: async () => { const r = await authCall('orders'); return { data: r.error ? null : r.data, error: r.error }; } }; return q; }
+};
+
 async function loadProducts() {
   try { return await getJSON('/api/products'); }
   catch (e) { console.error(e); return []; }
@@ -637,6 +658,7 @@ function renderAccount() {
   if (forgot) forgot.onclick = async () => {
     const id = values().id.trim(), email = loginEmail(id);
     if (!email) return say('আগে উপরে আপনার ইমেইল বা মোবাইল নম্বর লিখুন।');
+    return say(`পাসওয়ার্ড বদলাতে ${CONFIG.phone} নম্বরে যোগাযোগ করুন।`);
     if (phoneOf(id)) return say(`মোবাইল অ্যাকাউন্টের পাসওয়ার্ড বদলাতে ${CONFIG.phone} নম্বরে যোগাযোগ করুন।`);
     const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/account` });
     say(error ? authMessage(error) : 'পাসওয়ার্ড বদলানোর লিংক ইমেইলে পাঠানো হয়েছে।');
@@ -1177,7 +1199,7 @@ document.addEventListener('click', e => {
   if (pathCategory() !== 'all') $('#hero').hidden = true;
   if (onProductPath() || onBlogPath() || onAccountPath()) { $('#hero').hidden = true; $('#products').hidden = !onProductPath() || !!productId(); } // লোডের সময় হোমপেজ যেন ঝলক না দেয়
   loadHero(); // ব্যানার সবার আগে
-  db = await loadSupabase();
+  db = accountDb;
   await startAccount();
   loadFees();
   loadCommunity();
@@ -1201,6 +1223,3 @@ window.addEventListener('scroll', () => {
   document.body.classList.toggle('scroll-down', y > lastY && y > 120);
   lastY = y;
 }, { passive: true });
-
-/* কাস্টমার অ্যাকাউন্ট আপাতত বন্ধ; অর্ডার লগইন ছাড়াই হয় */
-document.querySelectorAll('[data-mob="account"]').forEach(b => (b.style.display = 'none'));
