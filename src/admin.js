@@ -2,13 +2,13 @@
 const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
 const fail = (error, status = 400) => json({ error }, status);
 const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-const random = () => hex(crypto.getRandomValues(new Uint8Array(32)));
-const sha = async s => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+export const random = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+export const sha = async s => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 const run = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).run();
 const one = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).first();
 const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results;
 
-async function hash(password, salt = random()) {
+export async function hash(password, salt = random()) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 100000 }, key, 256);
   return `${salt}:${hex(bits)}`;
@@ -157,5 +157,5 @@ async function query(env, q, me) {
     if (q.action !== 'select') await run(env, 'INSERT INTO activity_logs (actor,action,table_name,item) VALUES (?,?,?,?)', me.email || '', q.action.toUpperCase(), q.table,
       String(rows[0]?.title || rows[0]?.order_code || rows[0]?.code || rows[0]?.headline || ''));
     return json(rows.map(decode));
-  } catch (e) { console.error(e); return fail(e.message); }
+  } catch (e) { console.error(e); return fail(/UNIQUE.*sku/.test(e.message) ? 'এই SKU (প্রোডাক্ট কোড) অন্য প্রোডাক্টে আছে' : e.message); }
 }
