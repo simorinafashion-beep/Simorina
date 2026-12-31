@@ -80,6 +80,17 @@ export async function api(request, env, url) {
     const b = await request.json().catch(() => ({}));
     return json({ discount: await discountFor(env, String(b?.code || '').trim().toUpperCase(), Number(b?.subtotal) || 0) });
   }
+  if (route === 'GET /api/blog') return json(await all(env, 'SELECT * FROM blog_posts WHERE is_published=1 ORDER BY created_at DESC LIMIT 50'));
+  if (route === 'GET /api/reviews') return json(await all(env, 'SELECT * FROM reviews WHERE is_approved=1 ORDER BY created_at DESC LIMIT 20'));
+  if (route === 'POST /api/reviews') {
+    const b = await request.json().catch(() => ({}));
+    const name = text(b?.name, 2, 80), comment = text(b?.comment, 5, 1000);
+    if (!name || !comment || !Number.isInteger(b.rating) || b.rating < 1 || b.rating > 5) return fail('invalid review');
+    if ((await one(env, 'SELECT count(*) n FROM reviews WHERE is_approved=0')).n >= 100) return fail('try later', 429);
+    await env.DB.prepare('INSERT INTO reviews (name,role,rating,comment,product_id) VALUES (?,?,?,?,(SELECT id FROM products WHERE id=?))')
+      .bind(name, String(b.role || '').slice(0, 80), b.rating, comment, b.product_id || null).run();
+    return json({ ok: true }, 201);
+  }
   if (route === 'POST /api/orders') return placeOrder(request, env);
   return fail('not found', 404);
 }

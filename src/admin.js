@@ -80,6 +80,28 @@ export async function admin(request, env, url) {
       return json({ ok: true });
     }
   }
+  if (kind === 'settings' && method === 'PUT') {
+    const b = await body(), inside = Number(b.feeInside), outside = Number(b.feeOutside);
+    if (!(inside >= 0 && outside >= 0)) return fail('চার্জ ঠিকভাবে দিন');
+    await run(env, 'INSERT INTO site_settings (id,data) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data', JSON.stringify({ settings: { feeInside: inside, feeOutside: outside } }));
+    return json({ ok: true });
+  }
+  const tables = { coupons: ['code', 'discount_type', 'discount_value', 'min_order', 'max_uses', 'expiry_date', 'active'],
+    hero_banners: ['headline', 'subheadline', 'image_url', 'is_active', 'sort_order'],
+    blog_posts: ['title', 'body', 'image_url', 'is_published'], reviews: ['is_approved'] };
+  if (Object.hasOwn(tables, kind)) {
+    if (method === 'GET') return json(await all(env, `SELECT * FROM ${kind} ORDER BY created_at DESC LIMIT 200`));
+    if (method === 'DELETE') { await run(env, `DELETE FROM ${kind} WHERE id=?`, id); return json({ ok: true }); }
+    const b = await body(), cols = tables[kind].filter(c => b[c] !== undefined && b[c] !== '');
+    if (b.code) b.code = String(b.code).trim().toUpperCase();
+    if (!cols.length) return fail('তথ্য দিন');
+    try {
+      if (method === 'POST' && kind !== 'reviews') await run(env, `INSERT INTO ${kind} (${cols}) VALUES (${cols.map(() => '?')})`, ...cols.map(c => b[c]));
+      else if (method === 'PUT') await run(env, `UPDATE ${kind} SET ${cols.map(c => c + '=?')} WHERE id=?`, ...cols.map(c => b[c]), id);
+      else return fail('not found', 404);
+    } catch (e) { console.error(e); return fail('সেভ হয়নি, ঘরগুলো দেখুন'); }
+    return json({ ok: true });
+  }
   if (kind === 'orders') {
     if (method === 'GET') return json(await all(env, 'SELECT * FROM orders ORDER BY created_at DESC LIMIT 200'));
     if (method === 'PUT') {

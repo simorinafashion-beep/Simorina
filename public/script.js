@@ -430,14 +430,7 @@ const postCard = x => `
   </a>`;
 
 async function loadCommunity() {
-  if (db) {
-    const [r, b] = await Promise.all([
-      db.from('reviews').select('*').eq('is_approved', true).order('created_at', { ascending: false }).limit(20),
-      db.from('blog_posts').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(50)
-    ]);
-    if (r.error) console.error(r.error); else reviews = r.data;
-    if (b.error) console.error(b.error); else posts = b.data;
-  }
+  [reviews, posts] = await Promise.all([getJSON('/api/reviews').catch(() => []), getJSON('/api/blog').catch(() => [])]);
   postsReady = true;
   renderCommunity();
   if (onBlogPath()) renderBlogPage();
@@ -505,9 +498,9 @@ function openReviewForm(forProduct) {
     $('#reviewError').textContent = error;
     if (error) return;
     button.disabled = true; button.textContent = 'জমা হচ্ছে...';
-    let failed = !db;
-    if (db && !v.website) { // website ঘরটি শুধু বট পূরণ করে
-      try { failed = !!(await db.from('reviews').insert(row).abortSignal(AbortSignal.timeout(8000))).error; }
+    let failed = false;
+    if (!v.website) { // website ঘরটি শুধু বট পূরণ করে
+      try { failed = !(await fetch('/api/reviews', { method: 'POST', body: JSON.stringify(row) })).ok; }
       catch { failed = true; }
     }
     if (failed) {
@@ -1208,3 +1201,6 @@ window.addEventListener('scroll', () => {
   document.body.classList.toggle('scroll-down', y > lastY && y > 120);
   lastY = y;
 }, { passive: true });
+
+/* কাস্টমার অ্যাকাউন্ট আপাতত বন্ধ; অর্ডার লগইন ছাড়াই হয় */
+document.querySelectorAll('[data-mob="account"]').forEach(b => (b.style.display = 'none'));
