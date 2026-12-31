@@ -4,7 +4,7 @@
 const CONFIG = {
   whatsapp: '8801922261868',          // আপনার WhatsApp নম্বর: 880 দিয়ে, + ছাড়া
   phone: '01922261868',
-  email: '',
+  email: 'info@simorina.com',
   address: 'ঢাকা, বাংলাদেশ',
   facebook: '',  // আপনার পেজের লিংক
   instagram: '',
