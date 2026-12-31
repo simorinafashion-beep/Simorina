@@ -55,11 +55,13 @@ export async function admin(request, env, url) {
   }
 
   const token = (request.headers.get('Cookie') || '').match(/(?:^|; )session=([0-9a-f]{64})/)?.[1];
-  const me = token && await one(env, `SELECT u.id FROM sessions s JOIN users u ON u.id=s.user_id
+  const me = token && await one(env, `SELECT u.id, u.email FROM sessions s JOIN users u ON u.id=s.user_id
     WHERE s.token_hash=? AND s.expires_at>datetime('now') AND u.is_admin=1`, await sha(token));
   if (!me) return fail('লগইন করুন', 401);
 
   const [kind, id] = path.split('/');
+  if (kind === 'me') return json({ user: me });
+  if (kind === 'db' && method === 'POST') return query(env, await body(), me);
   if (kind === 'logout' && method === 'POST') { await run(env, 'DELETE FROM sessions WHERE token_hash=?', await sha(token)); return json({ ok: true }); }
   if (kind === 'upload' && method === 'POST') {
     const type = request.headers.get('Content-Type');
@@ -112,4 +114,48 @@ export async function admin(request, env, url) {
     }
   }
   return fail('not found', 404);
+}
+
+const TABLES = { products: 'id', orders: 'id', order_meta: 'order_id', order_returns: 'order_id', product_private: 'product_id',
+  hero_banners: 'id', coupons: 'id', blog_posts: 'id', reviews: 'id', site_settings: 'id', activity_logs: 'id' };
+const JSON_COLS = ['categories', 'colors', 'sizes', 'images', 'items', 'data'];
+const BOOL_COLS = ['in_stock', 'is_active', 'is_published', 'is_approved', 'active', 'manual'];
+const decode = row => { for (const k in row) {
+  if (JSON_COLS.includes(k) && row[k] !== null) row[k] = JSON.parse(row[k]);
+  else if (BOOL_COLS.includes(k)) row[k] = !!row[k];
+} return row; };
+const encode = v => (typeof v === 'boolean' ? Number(v) : v !== null && typeof v === 'object' ? JSON.stringify(v) : v);
+
+// পুরোনো প্যানেলের সব পড়া/লেখা (শুধু লগইন করা অ্যাডমিন, নির্দিষ্ট টেবিল ও কলাম)
+async function query(env, q, me) {
+  if (!Object.hasOwn(TABLES, q.table) || (q.table === 'activity_logs' && q.action !== 'select')) return fail('not allowed', 403);
+  const cols = (await all(env, `PRAGMA table_info(${q.table})`)).map(c => c.name);
+  const col = c => { if (!cols.includes(c)) throw new Error('unknown column ' + c); return c; };
+  try {
+    const args = [];
+    const where = () => (q.filters.length ? ' WHERE ' + q.filters.map(([c, v]) => (args.push(encode(v)), col(c) + '=?')).join(' AND ') : '');
+    let rows = [];
+    if (q.action === 'select') {
+      const filter = where(), order = q.order.map(([c, asc]) => col(c) + (asc ? '' : ' DESC'));
+      rows = await all(env, `SELECT * FROM ${q.table}${filter}${order.length ? ' ORDER BY ' + order : ''} LIMIT ${Math.min(Number(q.limit) || 2000, 2000)}`, ...args);
+    } else if (q.action === 'insert' || q.action === 'upsert') {
+      for (const item of [q.values].flat()) {
+        const keys = Object.keys(item).map(col), key = TABLES[q.table];
+        const update = keys.filter(k => k !== key).map(k => `${k}=excluded.${k}`);
+        const conflict = q.action === 'upsert' ? ` ON CONFLICT(${key}) DO ${update.length ? 'UPDATE SET ' + update : 'NOTHING'}` : '';
+        rows.push(...await all(env, `INSERT INTO ${q.table} (${keys}) VALUES (${keys.map(() => '?')})${conflict} RETURNING *`, ...keys.map(k => encode(item[k]))));
+      }
+    } else {
+      if (!q.filters.length) return fail('filter required');
+      if (q.action === 'update') {
+        const keys = Object.keys(q.values).map(col), values = keys.map(k => encode(q.values[k]));
+        const filter = where();
+        rows = await all(env, `UPDATE ${q.table} SET ${keys.map(k => k + '=?')}${filter} RETURNING *`, ...values, ...args);
+      } else if (q.action === 'delete') { const filter = where(); rows = await all(env, `DELETE FROM ${q.table}${filter} RETURNING *`, ...args); }
+      else return fail('unknown action');
+    }
+    if (q.action !== 'select') await run(env, 'INSERT INTO activity_logs (actor,action,table_name,item) VALUES (?,?,?,?)', me.email || '', q.action.toUpperCase(), q.table,
+      String(rows[0]?.title || rows[0]?.order_code || rows[0]?.code || rows[0]?.headline || ''));
+    return json(rows.map(decode));
+  } catch (e) { console.error(e); return fail(e.message); }
 }
