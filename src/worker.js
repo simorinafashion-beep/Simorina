@@ -1,13 +1,21 @@
 // SIMORINA FASHION — Cloudflare Worker: শেয়ার প্রিভিউ, সাইটম্যাপ ও পেজ রাউটিং
+import { api, media } from './api.js';
 const DB = 'https://mpftrnycvwoqooxuhbil.supabase.co';
 const KEY = 'sb_publishable_Ndza8y9YaFsGokvq8vlJjA_VpnoDKcp'; // পাবলিক key
 const OLD_SITE = 'https://happy-web-blush-two.vercel.app';     // index.html-এর meta ট্যাগে থাকা ঠিকানা
 
+let D1; // fetch শুরুতে বসে
 async function rows(query) {
+  const table = query.split('?')[0], id = query.match(/id=eq\.([^&]+)/)?.[1];
+  if (!['products', 'blog_posts', 'hero_banners'].includes(table)) return [];
+  const where = [], args = [];
+  if (id) { where.push('id=?'); args.push(decodeURIComponent(id)); }
+  if (table === 'blog_posts') where.push('is_published=1');
+  if (table === 'hero_banners') where.push('is_active=1');
   try {
-    const r = await fetch(`${DB}/rest/v1/${query}`, { headers: { apikey: KEY }, signal: AbortSignal.timeout(4000) });
-    return r.ok ? await r.json() : [];
-  } catch { return []; }
+    const { results } = await D1.prepare(`SELECT * FROM ${table}${where.length ? ' WHERE ' + where.join(' AND ') : ''}${table === 'hero_banners' ? ' ORDER BY sort_order' : ''}`).bind(...args).all();
+    return results.map(r => (r.images ? { ...r, images: JSON.parse(r.images) } : r));
+  } catch (e) { console.error(e); return []; }
 }
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const validId = id => /^[\w-]{1,80}$/.test(id || '');
@@ -80,7 +88,10 @@ export default {
     const url = new URL(request.url), path = url.pathname;
     if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\n\nSitemap: ${url.origin}/sitemap.xml\n`);
     if (path === '/sitemap.xml') return sitemap(url.origin);
+    D1 = env.DB;
     if (path === '/api/og') return ogImage(env, url);
+    if (path.startsWith('/api/')) return api(request, env, url);
+    if (path.startsWith('/media/')) return media(env, url);
     const item = path.match(/^\/(product|blog)\/([^/]+)\/?$/);
     if (item) return page(env, url.origin, item[1], item[2]);
     if (/^\/$|^\/(product|blog|review|account|privacy)\/?$|^\/category\/[^/]+\/?$/.test(path)) return page(env, url.origin);

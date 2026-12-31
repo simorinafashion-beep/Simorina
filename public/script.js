@@ -13,8 +13,8 @@ const CONFIG = {
   messenger: '',                      // যেমন https://m.me/আপনার-পেজ — খালি থাকলে নীল বাটন facebook লিংকে যাবে
   // Supabase → Project Settings → API থেকে। খালি থাকলে নিচের ডেমো প্রোডাক্ট দেখাবে।
   // এখানে শুধু "anon / publishable" key দিন, কখনো service_role / secret key নয়।
-  supabaseUrl: 'https://mpftrnycvwoqooxuhbil.supabase.co',
-  supabaseAnonKey: 'sb_publishable_Ndza8y9YaFsGokvq8vlJjA_VpnoDKcp'
+  supabaseUrl: '',
+  supabaseAnonKey: ''
 };
 
 const DELIVERY = { inside: { label: 'ঢাকার ভেতরে', fee: 80 }, outside: { label: 'ঢাকার বাইরে', fee: 150 } };
@@ -26,7 +26,7 @@ const POLICIES = {
   faq: ['FAQs', '<b>কীভাবে অর্ডার করব?</b><br>প্রোডাক্ট কার্টে যোগ করে নাম, ফোন ও ঠিকানা দিন, তারপর WhatsApp-এ মেসেজটি Send করুন।<br><br><b>ডেলিভারি চার্জ কত?</b><br>ঢাকার ভেতরে ৳৮০, বাইরে ৳১৫০।<br><br><b>কত দিনে পাব?</b><br>সাধারণত ঢাকায় ১–৩ দিন, ঢাকার বাইরে ৩–৫ দিন।<br><br><b>পেমেন্ট কীভাবে করব?</b><br>অনলাইন পেমেন্ট আপাতত বন্ধ। বিস্তারিত WhatsApp-এ জেনে নিন।'],
   track: ['Track order', 'অর্ডারের অবস্থা জানতে আপনার অর্ডার আইডি (যেমন #ORD-AB12) WhatsApp-এ পাঠান।'],
   contact: ['Contact us', 'WhatsApp-এ মেসেজ করুন অথবা কল করুন।'],
-  privacy: ['Privacy policy', 'অর্ডার করার সময় দেওয়া আপনার নাম, ফোন নম্বর ও ঠিকানা আমাদের ডেটাবেসে (Supabase) সংরক্ষণ করা হয় এবং WhatsApp মেসেজে যুক্ত হয়। অর্ডার নিশ্চিত ও ডেলিভারি করতে এগুলো ব্যবহার করা হয়। অ্যাকাউন্ট খুললে আপনার নাম, ইমেইল, ফোন, ঠিকানা ও অর্ডারের ইতিহাস রাখা হয়; Google বা Facebook দিয়ে লগইন করলে তাদের থেকে শুধু নাম, ইমেইল ও প্রোফাইল ছবির লিংক আসে। রিভিউ দিলে আপনার নাম, পেশা, রেটিং ও মন্তব্য অনুমোদনের পর সাইটে সবাই দেখতে পাবেন। আপনার তথ্য মুছতে চাইলে আমাদের জানান।'],
+  privacy: ['Privacy policy', 'অর্ডার করার সময় দেওয়া আপনার নাম, ফোন নম্বর ও ঠিকানা আমাদের ডেটাবেসে (Cloudflare) সংরক্ষণ করা হয় এবং WhatsApp মেসেজে যুক্ত হয়। অর্ডার নিশ্চিত ও ডেলিভারি করতে এগুলো ব্যবহার করা হয়। অ্যাকাউন্ট খুললে আপনার নাম, ইমেইল, ফোন, ঠিকানা ও অর্ডারের ইতিহাস রাখা হয়; Google বা Facebook দিয়ে লগইন করলে তাদের থেকে শুধু নাম, ইমেইল ও প্রোফাইল ছবির লিংক আসে। রিভিউ দিলে আপনার নাম, পেশা, রেটিং ও মন্তব্য অনুমোদনের পর সাইটে সবাই দেখতে পাবেন। আপনার তথ্য মুছতে চাইলে আমাদের জানান।'],
   cookie: ['Cookie policy', 'আপনার কার্ট মনে রাখতে ব্রাউজারের লোকাল স্টোরেজ ব্যবহার করা হয়। সাইটে বিজ্ঞাপন ট্র্যাকার নেই। ফন্ট ও প্রয়োজনীয় লাইব্রেরি Google Fonts এবং jsDelivr থেকে লোড হয়।']
 };
 
@@ -71,6 +71,12 @@ function toast(msg) {
 let db = null, products = [], cart = store.get();
 const view = { category: 'all', q: '' };
 
+const getJSON = async path => {
+  const res = await fetch(path, { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`${path} ${res.status}`);
+  return res.json();
+};
+
 /* ---------- Supabase (CDN থেকে, কোনো build লাগে না) ---------- */
 function loadSupabase() {
   if (!CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey) return Promise.resolve(null);
@@ -84,12 +90,8 @@ function loadSupabase() {
 }
 
 async function loadProducts() {
-  if (db) {
-    const { data, error } = await db.from('products').select('*').order('created_at', { ascending: false });
-    if (!error) return data;
-    console.error(error);
-  }
-  return DEMO;
+  try { return await getJSON('/api/products'); }
+  catch (e) { console.error(e); return []; }
 }
 
 /* ---------- listing ---------- */
@@ -316,21 +318,14 @@ let heroTimer;
 
 /* Supabase লাইব্রেরির অপেক্ষা না করে সরাসরি REST API থেকে ব্যানার */
 async function fetchHero() {
-  if (!CONFIG.supabaseUrl) return null;
-  try {
-    const res = await fetch(`${CONFIG.supabaseUrl}/rest/v1/hero_banners?select=*&is_active=eq.true&order=sort_order.asc,created_at.desc&limit=${MAX_SLIDES}`,
-      { headers: { apikey: CONFIG.supabaseAnonKey }, signal: AbortSignal.timeout(8000) });
-    if (!res.ok) throw new Error(`ব্যানার ${res.status}`);
-    return await res.json();
-  } catch (e) { console.error(e); return null; }
+  try { return (await getJSON('/api/banners')).slice(0, MAX_SLIDES); }
+  catch (e) { console.error(e); return null; }
 }
 
 /* আগের বারের ব্যানার সাথে সাথে দেখায়, বদলে থাকলে পরে নতুনটা বসায় */
 /* অ্যাডমিন প্যানেলে ঠিক করা ডেলিভারি চার্জ */
 async function loadFees() {
-  if (!db) return;
-  const { data } = await db.from('site_settings').select('data').eq('id', 1).maybeSingle();
-  const s = data?.data?.settings || {};
+  const s = (await getJSON('/api/settings').catch(() => ({}))).settings || {};
   const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
   [['inside', 'feeInside'], ['outside', 'feeOutside']].forEach(([area, key]) => {
     const fee = Number(s[key]), old = DELIVERY[area].fee;
@@ -435,14 +430,7 @@ const postCard = x => `
   </a>`;
 
 async function loadCommunity() {
-  if (db) {
-    const [r, b] = await Promise.all([
-      db.from('reviews').select('*').eq('is_approved', true).order('created_at', { ascending: false }).limit(20),
-      db.from('blog_posts').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(50)
-    ]);
-    if (r.error) console.error(r.error); else reviews = r.data;
-    if (b.error) console.error(b.error); else posts = b.data;
-  }
+  [reviews, posts] = await Promise.all([getJSON('/api/reviews').catch(() => []), getJSON('/api/blog').catch(() => [])]);
   postsReady = true;
   renderCommunity();
   if (onBlogPath()) renderBlogPage();
@@ -510,9 +498,9 @@ function openReviewForm(forProduct) {
     $('#reviewError').textContent = error;
     if (error) return;
     button.disabled = true; button.textContent = 'জমা হচ্ছে...';
-    let failed = !db;
-    if (db && !v.website) { // website ঘরটি শুধু বট পূরণ করে
-      try { failed = !!(await db.from('reviews').insert(row).abortSignal(AbortSignal.timeout(8000))).error; }
+    let failed = false;
+    if (!v.website) { // website ঘরটি শুধু বট পূরণ করে
+      try { failed = !(await fetch('/api/reviews', { method: 'POST', body: JSON.stringify(row) })).ok; }
       catch { failed = true; }
     }
     if (failed) {
@@ -920,11 +908,10 @@ let coupon = null; // { code, discount, subtotal }
 async function applyCoupon() {
   const code = (form.coupon || '').trim().toUpperCase(), { subtotal } = totals();
   const note = $('#couponNote');
-  if (!code || !db) { coupon = null; if (note) note.textContent = ''; }
+  if (!code) { coupon = null; if (note) note.textContent = ''; }
   else {
-    const res = await db.rpc('coupon_discount', { p_code: code, p_subtotal: subtotal });
-    if (res.error) console.error(res.error);
-    coupon = res.data > 0 ? { code, discount: res.data, subtotal } : null;
+    const res = await fetch('/api/coupon', { method: 'POST', body: JSON.stringify({ code, subtotal }) }).then(r => r.json()).catch(() => ({}));
+    coupon = res.discount > 0 ? { code, discount: res.discount, subtotal } : null;
     if (note) note.textContent = coupon ? '✓ কুপন যোগ হয়েছে' : 'এই কুপনটি এখন প্রযোজ্য নয়।';
   }
   if ($('#totals')) $('#totals').innerHTML = totalsHTML();
@@ -1034,37 +1021,17 @@ async function placeOrder(viaWhatsApp) {
   };
 
   let saved_ok = false;
-  if (db) {
-    try {
-      let result;
-      for (let tries = 0; tries < 3; tries++) {
-        result = await db.from('orders').insert(order).abortSignal(AbortSignal.timeout(8000));
-        if (result.error?.code !== '23505') break; // একই কোড পড়লে নতুন কোড
-        order.order_code = orderCode();
-      }
-      if (result.error?.message.includes('unavailable')) {
-        return fail('কার্টের একটি পণ্য আর স্টকে নেই। পেজ রিফ্রেশ করুন।');
-      }
-      if (result.error?.message.includes('invalid coupon')) {
-        return fail('কুপনটি আর প্রযোজ্য নয়।');
-      }
-      if (result.error?.message.includes('too many orders')) {
-        return fail(`এই নম্বর থেকে অল্প সময়ে অনেক অর্ডার হয়েছে। ${CONFIG.phone} নম্বরে কল করুন।`);
-      }
-      saved_ok = !result.error;
-      // অন্য সমস্যা হলেও WhatsApp-এর অর্ডার আটকাবে না
-      if (result.error) {
-        console.error(result.error);
-        // সেভ না হলে ছাড় নিশ্চিত করা যায় না
-        delete order.discount;
-        order.total = order.subtotal + order.delivery_charge;
-      } else if (user) {
-        /* ডেটাবেস যে চার্জ ধরেছে সেটাই মেসেজে যাবে */
-        const saved = await db.from('orders').select('delivery_charge,total,discount').eq('order_code', order.order_code);
-        if (saved.data?.[0]) Object.assign(order, saved.data[0]);
-      }
-    } catch (e) { console.error(e); }
-  }
+  try {
+    const res = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ ...order, items: cart.map(i => ({ product_id: i.product_id ?? i.id, size: i.size, color: i.color, qty: i.qty })) }) });
+    const data = await res.json();
+    if (data.error === 'product unavailable') return fail('কার্টের একটি পণ্য আর স্টকে নেই। পেজ রিফ্রেশ করুন।');
+    if (data.error === 'invalid coupon') return fail('কুপনটি আর প্রযোজ্য নয়।');
+    if (res.status === 429) return fail(`এই নম্বর থেকে অল্প সময়ে অনেক অর্ডার হয়েছে। ${CONFIG.phone} নম্বরে কল করুন।`);
+    saved_ok = res.ok;
+    if (saved_ok) Object.assign(order, data); // সার্ভারের হিসাবই চূড়ান্ত
+    else { console.error(data.error); delete order.discount; order.total = order.subtotal + order.delivery_charge; }
+  } catch (e) { console.error(e); }
   // "Confirm Order" শুধু তখনই সফল, যখন অর্ডার সত্যিই জমা হয়েছে
   if (!viaWhatsApp && !saved_ok) return fail('অর্ডারটি জমা হয়নি। নিচের WhatsApp বাটনে চাপ দিয়ে পাঠান।');
 
@@ -1234,3 +1201,6 @@ window.addEventListener('scroll', () => {
   document.body.classList.toggle('scroll-down', y > lastY && y > 120);
   lastY = y;
 }, { passive: true });
+
+/* কাস্টমার অ্যাকাউন্ট আপাতত বন্ধ; অর্ডার লগইন ছাড়াই হয় */
+document.querySelectorAll('[data-mob="account"]').forEach(b => (b.style.display = 'none'));
