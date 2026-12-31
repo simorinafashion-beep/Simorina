@@ -1,1 +1,488 @@
-<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/admin-new"><a href="/admin-new">অ্যাডমিন</a>
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>SIMORINA অ্যাডমিন</title>
+<link rel="icon" href="/assets/images/brand/logo.png">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+
+
+<div class="login no-print" id="login" hidden><div class="card"><h2 style="margin-bottom:14px;color:var(--ink)">SIMORINA অ্যাডমিন লগইন</h2>
+<form id="loginForm"><div class="form-group"><label>ইমেইল</label><input id="liEmail" type="email" required autocomplete="username"></div>
+<div class="form-group"><label>পাসওয়ার্ড</label><input id="liPass" type="password" required autocomplete="current-password"></div>
+<button class="btn btn-primary">লগইন</button><p id="liError" style="color:var(--danger);margin-top:10px;font-size:.85rem"></p></form></div></div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">SIMORINA <small>ADMIN PANEL</small></div>
+    <nav id="mainNav">
+      <a href="#" class="active" data-page="dashboard"><span class="icon">📊</span><span>ড্যাশবোর্ড</span></a>
+      <a href="#" data-page="products"><span class="icon">📦</span><span>প্রোডাক্ট</span></a>
+      <a href="#" data-page="orders"><span class="icon">🛒</span><span>অর্ডার</span></a>
+      <a href="#" data-page="customers"><span class="icon">👤</span><span>কাস্টমার</span></a>
+      <a href="#" data-page="banners"><span class="icon">🖼️</span><span>ব্যানার</span></a>
+      <a href="#" data-page="coupons"><span class="icon">🎟️</span><span>কুপন</span></a>
+      <a href="#" data-page="blogs"><span class="icon">📝</span><span>ব্লগ</span></a>
+      <a href="#" data-page="reviews"><span class="icon">⭐</span><span>রিভিউ</span></a>
+      <a href="#" data-page="logs"><span class="icon">🕘</span><span>অ্যাক্টিভিটি লগ</span></a>
+      <a href="#" data-page="settings"><span class="icon">⚙️</span><span>সেটিংস</span></a>
+    </nav>
+    <div class="user-box">
+      <div class="email" id="meEmail"></div>
+      <span class="role" id="meRole"></span>
+      <div style="margin-top:8px"><a href="/" target="_blank" style="color:#c9b8bc">🛍️ দোকান দেখুন</a></div>
+    </div>
+  </aside>
+
+  <main class="main">
+<div class="topbar"><span class="hello">👋 স্বাগতম</span>
+<div class="theme-switcher no-print" title="কালার থিম">
+  <span>থিম</span>
+  <button class="sw-blush on" data-theme="blush"></button>
+  <button class="sw-gold" data-theme="gold"></button>
+  <button class="sw-navy" data-theme="navy"></button>
+  <button class="sw-emerald" data-theme="emerald"></button>
+</div>
+<button class="icon-btn" id="btnDark" title="ডার্ক মোড">🌙</button><button class="icon-btn" id="btnRefresh" title="রিফ্রেশ">🔄</button><button class="icon-btn" id="btnLogout" title="লগআউট">🚪</button></div>
+
+    <!-- ড্যাশবোর্ড -->
+    <section class="page active" id="page-dashboard">
+      <div class="page-header"><h1>ড্যাশবোর্ড</h1></div>
+      <div class="dash-grid" id="periodCards"></div>
+      <div class="dash-grid" id="bizCards"></div>
+      <div class="quick">
+        <button data-quick="btnAddProduct"><b>📦</b>নতুন প্রোডাক্ট</button>
+        <button data-quick="btnAddOrder"><b>🛒</b>নতুন অর্ডার</button>
+        <button data-quick="btnAddCoupon"><b>🎟️</b>নতুন কুপন</button>
+        <button data-quick="btnAddBanner"><b>🖼️</b>নতুন ব্যানার</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><h3>মোট প্রোডাক্ট</h3><div class="value" id="statProducts">০</div></div>
+        <div class="stat-card green"><h3>মোট অর্ডার</h3><div class="value" id="statOrders">০</div></div>
+        <div class="stat-card orange"><h3>পেন্ডিং অর্ডার</h3><div class="value" id="statPending">০</div></div>
+        <div class="stat-card purple"><h3>সক্রিয় কুপন</h3><div class="value" id="statCoupons">০</div></div>
+        <div class="stat-card pink"><h3>মোট বিক্রয় (৳)</h3><div class="value" id="statSales">০</div></div>
+      </div>
+      <div class="card"><h2 style="font-size:1.05rem;margin-bottom:14px;color:var(--ink)">গত ৭ দিনের বিক্রয়</h2><div class="chart" id="salesChart"></div></div>
+      <div class="dash-grid">
+        <div class="card"><h2>📈 গত ৬ মাসের বিক্রয়</h2><div class="chart" id="monthChart"></div></div>
+        <div class="card"><h2>🧵 ক্যাটাগরি অনুযায়ী প্রোডাক্ট</h2><div id="dCat"></div></div>
+        <div class="card"><h2>📦 স্টকের অবস্থা</h2><div id="dStock"></div></div>
+      </div>
+      <div class="dash-grid">
+        <div class="card"><h2>📋 অর্ডারের অবস্থা</h2><div id="dStatus"></div></div>
+        <div class="card"><h2>🔥 বেশি বিক্রি</h2><div id="dTop"></div></div>
+        <div class="card"><h2>⚠️ স্টক শেষ</h2><div id="dOut"></div></div>
+        <div class="card"><h2>👑 সেরা কাস্টমার</h2><div id="dCust"></div></div>
+      </div>
+      <div class="card">
+        <h2 style="font-size:1.05rem;margin-bottom:14px;color:var(--ink);font-weight:700">সাম্প্রতিক অর্ডার</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>কোড</th><th>কাস্টমার</th><th>ফোন</th><th>মোট</th><th>স্ট্যাটাস</th><th>তারিখ</th></tr></thead>
+            <tbody id="recentOrdersBody"><tr><td colspan="6" style="text-align:center;color:#8a7a7e;padding:26px">লোড হচ্ছে...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- প্রোডাক্ট -->
+    <section class="page" id="page-products">
+      <div class="page-header">
+        <h1>প্রোডাক্ট</h1>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="search-box"><span class="icon">🔍</span><input id="productSearch" placeholder="প্রোডাক্ট খুঁজুন..."></div>
+          <button class="btn btn-primary" id="btnAddProduct">+ Add Product</button>
+          <button class="btn btn-outline" id="btnPrintAll" title="সব প্রোডাক্ট প্রিন্ট (A4)">🖨️ Print All</button>
+        </div>
+      </div>
+      <div class="chips" id="stockChips"></div>
+      <div class="filters"><input id="fMin" type="number" min="0" placeholder="সর্বনিম্ন দাম"><input id="fMax" type="number" min="0" placeholder="সর্বোচ্চ দাম"></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" id="btnExportCSV">📄 CSV</button>
+            <button class="btn btn-outline btn-sm" id="btnExportExcel">📊 Excel</button>
+            <button class="btn btn-outline btn-sm" id="btnExportJSON">📋 JSON</button>
+            <button class="btn btn-outline btn-sm" data-export="products:pdf">📕 PDF</button>
+            <button class="btn btn-outline btn-sm" data-export="products:xml">🧩 XML</button>
+            <button class="btn btn-outline btn-sm" data-export="products:ndjson">🧾 NDJSON</button>
+            <button class="btn btn-outline btn-sm" id="btnImport">📥 ইমপোর্ট</button>
+            <button class="btn btn-outline btn-sm" id="btnTemplate">🧾 নমুনা ফাইল</button>
+            <input type="file" id="importFile" accept=".csv,.xlsx,.xls" hidden>
+          </div>
+          <span style="font-size:.82rem;color:#8a7a7e;font-weight:600" id="productCountLabel"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ছবি</th><th>নাম</th><th>দাম</th><th>জেন্ডার</th><th>স্টিচিং</th><th>SKU</th><th>কালার</th><th>স্টক</th><th>অ্যাকশন</th></tr></thead>
+            <tbody id="productsBody"><tr><td colspan="8" style="text-align:center;color:#8a7a7e;padding:26px">লোড হচ্ছে...</td></tr></tbody>
+          </table>
+        </div>
+        <div id="productsPagination" class="pagination"></div>
+      </div>
+    </section>
+
+    <!-- অর্ডার -->
+    <section class="page" id="page-orders">
+      <div class="page-header">
+        <h1>অর্ডার</h1>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <div class="search-box"><span class="icon">🔍</span><input id="orderSearch" placeholder="কাস্টমার / ফোন / কোড..."></div>
+          <button class="btn btn-primary" id="btnAddOrder">+ ম্যানুয়াল অর্ডার</button>
+        </div>
+      </div>
+      <div class="export-bar"><button type="button" class="btn btn-sm btn-primary" data-export="orders:print">🖨️ Print All Orders</button><button type="button" class="btn btn-sm btn-outline" id="btnSlipsAll">🏷️ সব কুরিয়ার স্লিপ</button><button type="button" class="btn btn-sm btn-outline" data-export="orders:csv">📄 CSV</button><button type="button" class="btn btn-sm btn-outline" data-export="orders:excel">📊 Excel</button><button type="button" class="btn btn-sm btn-outline" data-export="orders:json">📋 JSON</button><button type="button" class="btn btn-sm btn-outline" data-export="orders:pdf">📕 PDF</button><button type="button" class="btn btn-sm btn-outline" data-export="orders:xml">🧩 XML</button><button type="button" class="btn btn-sm btn-outline" data-export="orders:ndjson">🧾 NDJSON</button></div>
+      <div class="chips" id="orderChips"></div>
+      <div class="filters">
+        <label>থেকে <input id="fFrom" type="date"></label><label>পর্যন্ত <input id="fTo" type="date"></label>
+        <select id="fCourier" aria-label="কুরিয়ার"><option value="">সব কুরিয়ার</option><option value="steadfast">Steadfast</option><option value="pathao">Pathao</option><option value="redx">RedX</option><option value="sundarban">Sundarban</option></select>
+        <label><input id="fReturned" type="checkbox"> শুধু রিটার্ন</label>
+        <button class="btn btn-outline btn-sm" id="fClear">মুছুন</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>কোড</th><th>কাস্টমার</th><th>ফোন</th><th>আইটেম</th><th>মোট (৳)</th><th>স্ট্যাটাস</th><th>তারিখ</th><th>অ্যাকশন</th></tr></thead>
+            <tbody id="ordersBody"><tr><td colspan="8" style="text-align:center;color:#8a7a7e;padding:26px">লোড হচ্ছে...</td></tr></tbody>
+          </table>
+        </div>
+        <div id="ordersPagination" class="pagination"></div>
+      </div>
+    </section>
+
+    <!-- ব্যানার -->
+    <section class="page" id="page-customers">
+      <div class="page-header"><h1>কাস্টমার</h1>
+        <div class="search-box"><span class="icon">🔍</span><input id="custSearch" placeholder="নাম / ফোন..."></div></div>
+      <div class="export-bar"><button type="button" class="btn btn-sm btn-primary" data-export="customers:print">🖨️ Print All Customers</button><button type="button" class="btn btn-sm btn-outline" data-export="customers:csv">📄 CSV</button><button type="button" class="btn btn-sm btn-outline" data-export="customers:excel">📊 Excel</button><button type="button" class="btn btn-sm btn-outline" data-export="customers:json">📋 JSON</button><button type="button" class="btn btn-sm btn-outline" data-export="customers:pdf">📕 PDF</button><button type="button" class="btn btn-sm btn-outline" data-export="customers:xml">🧩 XML</button><button type="button" class="btn btn-sm btn-outline" data-export="customers:ndjson">🧾 NDJSON</button></div>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>নাম</th><th>ফোন</th><th>অর্ডার</th><th>মোট কেনা</th><th>বাতিল/রিটার্ন</th><th>শেষ অর্ডার</th><th>হিস্ট্রি</th></tr></thead>
+        <tbody id="customersBody"></tbody></table></div></div>
+    </section>
+
+    <section class="page" id="page-banners">
+      <div class="page-header">
+        <h1>ব্যানার ম্যানেজমেন্ট</h1>
+        <button class="btn btn-primary" id="btnAddBanner">+ নতুন ব্যানার</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ছবি</th><th>টাইটেল</th><th>সাবটাইটেল</th><th>পজিশন</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr></thead>
+            <tbody id="bannersBody"><tr><td colspan="6" style="text-align:center;color:#8a7a7e;padding:26px">লোড হচ্ছে...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- কুপন -->
+    <section class="page" id="page-coupons">
+      <div class="page-header">
+        <h1>কুপন কোড</h1>
+        <button class="btn btn-primary" id="btnAddCoupon">+ নতুন কুপন</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>কোড</th><th>ডিসকাউন্ট</th><th>মিন অর্ডার</th><th>ব্যবহার</th><th>এক্সপায়ারি</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr></thead>
+            <tbody id="couponsBody"><tr><td colspan="7" style="text-align:center;color:#8a7a7e;padding:26px">লোড হচ্ছে...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ব্লগ -->
+    <section class="page" id="page-blogs">
+      <div class="page-header">
+        <h1>ব্লগ পোস্ট</h1>
+        <button class="btn btn-primary" id="btnAddBlog">+ নতুন পোস্ট</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ছবি</th><th>টাইটেল</th><th>স্ট্যাটাস</th><th>তারিখ</th><th>অ্যাকশন</th></tr></thead>
+            <tbody id="blogsBody"><tr><td colspan="7" style="text-align:center;color:#8a7a7e;padding:26px">লোড হচ্ছে...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-reviews">
+      <div class="page-header"><h1>রিভিউ</h1></div>
+      <div class="chips" id="reviewChips"></div>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>কাস্টমার</th><th>প্রোডাক্ট</th><th>রেটিং</th><th>মন্তব্য</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr></thead>
+        <tbody id="reviewsBody"></tbody></table></div></div>
+    </section>
+
+    <section class="page" id="page-logs">
+      <div class="page-header"><h1>অ্যাক্টিভিটি লগ</h1>
+        <div class="search-box"><span class="icon">🔍</span><input id="logSearch" placeholder="ইমেইল / আইটেম..."></div></div>
+      <div class="export-bar"><button type="button" class="btn btn-sm btn-primary" data-export="logs:print">🖨️ Print All Logs</button><button type="button" class="btn btn-sm btn-outline" data-export="logs:csv">📄 CSV</button><button type="button" class="btn btn-sm btn-outline" data-export="logs:excel">📊 Excel</button><button type="button" class="btn btn-sm btn-outline" data-export="logs:json">📋 JSON</button><button type="button" class="btn btn-sm btn-outline" data-export="logs:pdf">📕 PDF</button><button type="button" class="btn btn-sm btn-outline" data-export="logs:xml">🧩 XML</button><button type="button" class="btn btn-sm btn-outline" data-export="logs:ndjson">🧾 NDJSON</button></div>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>সময়</th><th>কে</th><th>কাজ</th><th>কোথায়</th><th>কোনটি</th></tr></thead>
+        <tbody id="logsBody"></tbody></table></div></div>
+    </section>
+
+    <section class="page" id="page-settings">
+      <div class="page-header"><h1>সেটিংস</h1></div>
+      <div class="card"><form id="settingsForm">
+        <div class="form-group"><label>দোকানের ফোন নম্বর (স্লিপে ছাপা হবে)</label><input id="setPhone" inputmode="tel"></div>
+        <div class="form-row">
+          <div class="form-group"><label>ডেলিভারি চার্জ — ঢাকার ভেতরে (৳)</label><input id="setIn" type="number" min="0"></div>
+          <div class="form-group"><label>ডেলিভারি চার্জ — ঢাকার বাইরে (৳)</label><input id="setOut" type="number" min="0"></div>
+        </div>
+        <div class="form-group"><label>লো স্টক সতর্কতা (এই সংখ্যা বা কম হলে)</label><input id="setLow" type="number" min="0"></div>
+        <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px">ডেলিভারি চার্জ দোকানেও সাথে সাথে কার্যকর হবে।</p>
+        <button class="btn btn-primary">সংরক্ষণ</button></form></div>
+      <div class="card"><h2 style="font-size:1rem;margin-bottom:10px;color:var(--ink)">💾 ব্যাকআপ</h2><button class="btn btn-outline" id="btnBackup">সব ডাটা ডাউনলোড (JSON)</button></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ================= প্রোডাক্ট মডেল ================= -->
+<div class="modal-overlay" id="productModal">
+  <div class="modal">
+    <h2 id="productModalTitle">Add Product</h2>
+    <form id="productForm">
+      <input type="hidden" id="editProductId">
+      <div class="form-group"><label>নাম *</label><input id="pTitle" required></div>
+      <div class="form-row">
+        <div class="form-group"><label>জেন্ডার *</label>
+          <select id="pGender" required><option value="women">Women / Ladies</option><option value="kids">Kids (বাচ্চা)</option></select></div>
+        <div class="form-group"><label>স্টিচিং *</label>
+          <select id="pStitching" required><option value="unstitched">Unstitched</option><option value="stitched">Stitched</option><option value="both">Both</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>দাম (৳) *</label><input id="pPrice" type="number" required min="0"></div>
+        <div class="form-group"><label>সেল প্রাইস</label><input id="pSalePrice" type="number" min="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>ক্রয় মূল্য (৳)</label><input id="pCost" type="number" min="0" step="0.01"></div>
+        <div class="form-group"><label>স্টক সংখ্যা</label><input id="pQty" type="number" min="0" step="1"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>ফেব্রিক</label><input id="pFabric"></div>
+        <div class="form-group"><label>কাজ</label><input id="pWork"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>SKU (প্রোডাক্ট কোড)</label><input id="pSku"></div>
+      </div>
+      <div class="form-group">
+        <label>ক্যাটাগরি</label>
+        <div class="checkbox-group" id="pCategories">
+          <label><input type="checkbox" value="new"> New</label>
+          <label><input type="checkbox" value="ready"> Ready to Wear</label>
+          <label><input type="checkbox" value="unstitched"> Unstitched</label>
+          <label><input type="checkbox" value="party"> Party Wear</label>
+          <label><input type="checkbox" value="kids"> Kids' Wear</label>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>কালার (কমা) *</label><input id="pColors" required></div>
+        <div class="form-group"><label>সাইজ (কমা) *</label><input id="pSizes" required placeholder="Unstitched অথবা S, M, L, XL"></div>
+      </div>
+      <div class="form-group">
+        <label>ছবি (একাধিক বাছা যায়; প্রথমটি মূল ছবি, দ্বিতীয়টি মাউস নিলে দেখায়)</label>
+        <div id="pThumbs" class="thumbs"></div>
+        <input id="pImageFile" type="file" accept="image/jpeg,image/png,image/webp" multiple style="margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:10px">
+      </div>
+      <div class="form-group"><label>প্রোডাক্ট ডিটেইলস (মাপ, কাপড়, ধোয়ার নিয়ম)</label><textarea id="pDesc" maxlength="3000"></textarea></div>
+      <div class="form-group"><label style="display:flex;align-items:center;gap:8px;font-weight:500">
+        <input type="checkbox" id="pInStock" checked style="accent-color:var(--brand)"> স্টকে আছে</label></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('productModal')">বাতিল</button>
+        <button type="submit" class="btn btn-primary">সংরক্ষণ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= অর্ডার মডেল ================= -->
+<div class="modal-overlay" id="orderModal">
+  <div class="modal">
+    <h2 id="orderModalTitle">ম্যানুয়াল অর্ডার</h2>
+    <form id="orderForm">
+      <input type="hidden" id="editOrderId">
+      <div class="form-row">
+        <div class="form-group"><label>কাস্টমার নাম *</label><input id="oName" required></div>
+        <div class="form-group"><label>ফোন *</label><input id="oPhone" required></div>
+      </div>
+      <div class="form-group"><label>ঠিকানা *</label><textarea id="oAddress" required minlength="8" maxlength="400"></textarea></div>
+      <div class="form-group"><label>ডেলিভারি এলাকা</label><select id="oArea"><option value="inside">ঢাকার ভেতরে</option><option value="outside">ঢাকার বাইরে</option></select></div>
+      <div class="form-row">
+        <div class="form-group"><label>অর্ডার কোড</label><input id="oCode" placeholder="অটো তৈরি হবে"></div>
+        <div class="form-group"><label>কুরিয়ার</label>
+          <select id="oCourier">
+            <option value="">— নির্বাচন —</option>
+            <option value="steadfast">Steadfast</option>
+            <option value="pathao">Pathao</option>
+            <option value="redx">RedX</option>
+            <option value="sundarban">Sundarban</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>আইটেম (নাম · সাইজ · কালার · পরিমাণ · দাম)</label>
+        <div id="itemRows"></div>
+        <button type="button" class="btn btn-outline btn-sm" id="btnAddItem">+ আইটেম যোগ করুন</button>
+        <datalist id="productNames"></datalist><textarea id="oItems" hidden></textarea></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <button type="button" class="chip" data-del="in">ঢাকার ভেতরে</button>
+        <button type="button" class="chip" data-del="out">ঢাকার বাইরে</button></div>
+      <div class="form-group"><label>ছাড় (৳)</label><input id="oDiscount" type="number" min="0" value="0"></div>
+      <div class="form-row-3">
+        <div class="form-group"><label>সাবটোটাল</label><input id="oSubtotal" type="number" min="0" value="0"></div>
+        <div class="form-group"><label>ডেলিভারি</label><input id="oDelivery" type="number" min="0" value="0"></div>
+        <div class="form-group"><label>মোট (COD)</label><input id="oTotal" type="number" min="0" value="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>স্ট্যাটাস</label>
+          <select id="oStatus">
+            <option value="pending">Pending</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="shipped">Shipped</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div class="form-group"><label>নোট</label><input id="oNotes"></div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('orderModal')">বাতিল</button>
+        <button type="submit" class="btn btn-primary">সংরক্ষণ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ব্যানার মডেল -->
+<div class="modal-overlay" id="bannerModal">
+  <div class="modal">
+    <h2 id="bannerModalTitle">নতুন ব্যানার</h2>
+    <form id="bannerForm">
+      <input type="hidden" id="editBannerId">
+      <div class="form-group"><label>ব্যানারের নাম (শুধু অ্যাডমিনে দেখাবে)</label><input id="bTitle" maxlength="120"></div>
+      <div class="form-group"><label>ছোট লেখা (ব্যানারে দেখায়)</label><input id="bSubtitle" maxlength="300"></div>
+      <div class="form-group">
+        <label>ছবি (URL অথবা ফাইল) *</label>
+        <input id="bImageUrl" placeholder="https://...">
+        <input id="bImageFile" type="file" accept="image/*" style="margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:10px">
+        <img id="bPreview" class="banner-preview" style="display:none;margin-top:10px">
+      </div>
+      <div class="form-row"><div class="form-group"><label>বাটনের লেখা</label><input id="bCta" maxlength="60" value="Shop Now"></div>
+      <div class="form-group"><label>বাটনের লিংক / ক্যাটাগরি</label><input id="bLink" placeholder="#products, new, ready, unstitched, party, kids"></div></div>
+      <div class="form-row">
+        <div class="form-group"><label>ক্রম (ছোট সংখ্যা আগে)</label><input id="bPosition" type="number" value="0"></div>
+        <div class="form-group"><label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:24px">
+          <input type="checkbox" id="bActive" checked style="accent-color:var(--brand)"> সক্রিয়</label></div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('bannerModal')">বাতিল</button>
+        <button type="submit" class="btn btn-primary">সংরক্ষণ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- কুপন মডেল -->
+<div class="modal-overlay" id="couponModal">
+  <div class="modal">
+    <h2 id="couponModalTitle">নতুন কুপন</h2>
+    <form id="couponForm">
+      <input type="hidden" id="editCouponId">
+      <div class="form-row">
+        <div class="form-group"><label>কুপন কোড *</label><input id="cCode" required placeholder="SAVE10" style="text-transform:uppercase"></div>
+        <div class="form-group"><label>টাইপ</label>
+          <select id="cType"><option value="percent">Percent (%)</option><option value="fixed">Fixed (৳)</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>ডিসকাউন্ট মান *</label><input id="cValue" type="number" required min="0" step="0.01"></div>
+        <div class="form-group"><label>মিন অর্ডার (৳)</label><input id="cMinOrder" type="number" min="0" value="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>সর্বোচ্চ ব্যবহার</label><input id="cMaxUses" type="number" min="0"></div>
+        <div class="form-group"><label>এক্সপায়ারি তারিখ</label><input id="cExpiry" type="date"></div>
+      </div>
+      <div class="form-group"><label style="display:flex;align-items:center;gap:8px;font-weight:500">
+        <input type="checkbox" id="cActive" checked style="accent-color:var(--brand)"> সক্রিয়</label></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('couponModal')">বাতিল</button>
+        <button type="submit" class="btn btn-primary">সংরক্ষণ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ব্লগ মডেল -->
+<div class="modal-overlay" id="blogModal">
+  <div class="modal">
+    <h2 id="blogModalTitle">নতুন ব্লগ পোস্ট</h2>
+    <form id="blogForm">
+      <input type="hidden" id="editBlogId">
+      <div class="form-group"><label>টাইটেল *</label><input id="blTitle" required></div>
+      <div class="form-group"><label>কন্টেন্ট</label><textarea id="blContent" required maxlength="20000" style="min-height:140px"></textarea></div>
+      <div class="form-group">
+        <label>ফিচার ইমেজ</label>
+        <input id="blImageUrl" placeholder="https://...">
+        <input id="blImageFile" type="file" accept="image/*" style="margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:10px">
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:24px">
+          <input type="checkbox" id="blPublished" style="accent-color:var(--brand)"> পাবলিশ</label></div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('blogModal')">বাতিল</button>
+        <button type="submit" class="btn btn-primary">সংরক্ষণ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= Print All মডেল ================= -->
+<div class="modal-overlay" id="printAllModal">
+  <div class="modal" style="max-width:460px">
+    <h2>🖨️ সব প্রোডাক্ট প্রিন্ট (A4)</h2>
+    <form id="printAllForm">
+      <div class="form-row">
+        <div class="form-group"><label>শুরুর তারিখ</label><input type="date" id="paFrom"></div>
+        <div class="form-group"><label>শেষ তারিখ</label><input type="date" id="paTo"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+        <button type="button" class="btn btn-outline btn-sm" onclick="setDateRange('today')">আজ</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="setDateRange('week')">এই সপ্তাহ</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="setDateRange('month')">এই মাস</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="setDateRange('all')">সব</button>
+      </div>
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:14px;line-height:1.5">
+        📄 A4 পেজে, তারিখ অনুযায়ী গ্রুপ করে প্রিন্ট হবে। তারিখ খালি রাখলে সব ডেটা।
+      </p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('printAllModal')">বাতিল</button>
+        <button type="submit" class="btn btn-primary">🖨️ প্রিন্ট করুন</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="returnModal"><div class="modal" style="max-width:420px"><h2>↩️ রিটার্ন / রিফান্ড</h2>
+  <form id="returnForm"><input type="hidden" id="rtId">
+    <div class="form-group"><label>ফেরত দেওয়া টাকা (৳)</label><input id="rtRefund" type="number" min="0" value="0"></div>
+    <div class="form-group"><label>কারণ</label><textarea id="rtNote"></textarea></div>
+    <div class="form-actions"><button type="button" class="btn btn-danger" id="rtRemove">রিটার্ন বাতিল</button>
+      <button type="button" class="btn btn-outline" onclick="closeModal('returnModal')">বন্ধ</button><button class="btn btn-primary">সংরক্ষণ</button></div>
+  </form></div></div>
+<div class="modal-overlay" id="histModal"><div class="modal" style="max-width:480px"><h2 id="histTitle"></h2><div id="histBody"></div>
+  <div class="form-actions"><button class="btn btn-outline" onclick="closeModal('histModal')">বন্ধ</button></div></div></div>
+<div id="printArea"></div>
+
+<script src="/cf-db.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="/admin.js"></script>
+</body>
+</html>
