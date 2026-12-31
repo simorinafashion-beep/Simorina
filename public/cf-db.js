@@ -36,7 +36,7 @@
     },
     storage: { from: () => ({
       upload: async (path, file) => { const r = await call('upload', file, file.type); if (!r.error) uploaded[path] = r.data.url; return r; },
-      getPublicUrl: path => ({ data: { publicUrl: uploaded[path] } }),
+      getPublicUrl: path => ({ data: { publicUrl: uploaded[path] && location.origin + uploaded[path] } }),
       remove: async () => ({ error: null })
     }) }
   }) };
