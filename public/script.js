@@ -300,10 +300,10 @@ function renderGrid() {
   $('#listTitle').textContent = q ? 'Search' : view.category === 'all' ? 'All Products' : CATEGORIES[view.category];
   layout();
 
-  $('#grid').innerHTML = items.map(p => `
+  $('#grid').innerHTML = items.map((p, idx) => `
     <article class="card">
       <button class="pic" data-open="${esc(p.id)}" aria-label="${esc(p.title)}"${altImage(p)}>
-        <img src="${esc(p.images[0])}" alt="${esc(p.title)}" loading="lazy">
+        <img src="${esc(p.images[0])}" alt="${esc(p.title)}" ${idx < 6 ? `loading="eager" fetchpriority="${idx < 2 ? 'high' : 'auto'}"` : 'loading="lazy"'} decoding="async">
         ${newBadge(p)}
         ${!p.in_stock ? '<span class="tag out">Stock Out</span>' : p.sale_price != null && p.sale_price < p.price ? `<span class="tag">-${Math.round((1 - p.sale_price / p.price) * 100)}%</span>` : ''}
       </button>
@@ -521,7 +521,7 @@ function openReviewForm(forProduct) {
     button.disabled = true; button.textContent = 'জমা হচ্ছে...';
     let failed = false;
     if (!v.website) { // website ঘরটি শুধু বট পূরণ করে
-      try { failed = !(await fetch('/api/reviews', { method: 'POST', body: JSON.stringify(row) })).ok; }
+      try { failed = !(await fetch('/api/reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(row) })).ok; }
       catch { failed = true; }
     }
     if (failed) {
@@ -561,9 +561,11 @@ async function startAccount() {
     if (session.expired()) await db.auth.signOut({ scope: 'local' });
     user = (await db.auth.getSession()).data.session?.user || null;
   } catch (e) { console.error(e); }
-  // Google/Facebook বাটন শুধু Supabase-এ চালু করা থাকলেই দেখায়
-  fetch(`${CONFIG.supabaseUrl}/auth/v1/settings?apikey=${CONFIG.supabaseAnonKey}`, { signal: AbortSignal.timeout(6000) })
-    .then(r => r.json()).then(s => { providers = s.external || {}; if (onAccountPath() && !user) renderAccount(); }).catch(() => {});
+  // Google/Facebook বাটন শুধু Supabase কনফিগার করা থাকলেই চেক করে (খালি থাকলে অযথা 404 এড়ায়)
+  if (CONFIG.supabaseUrl && CONFIG.supabaseAnonKey) {
+    fetch(`${CONFIG.supabaseUrl}/auth/v1/settings?apikey=${CONFIG.supabaseAnonKey}`, { signal: AbortSignal.timeout(6000) })
+      .then(r => r.json()).then(s => { providers = s.external || {}; if (onAccountPath() && !user) renderAccount(); }).catch(() => {});
+  }
 }
 
 /* মোবাইল নম্বরের অ্যাকাউন্ট ভেতরে একটি ঠিকানা হিসেবে রাখা হয় (SMS লাগে না); ডোমেইনটি এই সাইটেরই, মেইল যায় না */
@@ -744,7 +746,11 @@ function route() {
   $('#hero').hidden = onProductPath() || onBlogPath() || onAccountPath() || view.category !== 'all'; // ব্যানার শুধু হোমপেজে, গ্যালারি পেজে নয়
   $('#blogPage').hidden = !onBlogPath();
   layout();
-  document.title = 'SIMORINA FASHION — লেডিস থ্রি-পিস';
+  document.title = onProductPath() && !single
+    ? 'All Products — SIMORINA FASHION'
+    : view.category !== 'all'
+      ? `${CATEGORIES[view.category]} — SIMORINA FASHION`
+      : 'SIMORINA FASHION — লেডিস থ্রি-পিস';
   if (single) openProduct(id); else page.innerHTML = '';
   if (onBlogPath()) renderBlogPage();
   if (onAccountPath()) renderAccount();
@@ -770,10 +776,12 @@ async function shareProduct(p) {
   catch { prompt('লিংকটি কপি করুন', url); }
 }
 
-/* একই ক্যাটাগরির প্রোডাক্ট আগে, তারপর বাকিগুলো */
+/* একই জেন্ডারের (Kids/Women) ও একই ক্যাটাগরির প্রোডাক্ট দেখানো হয় — বড় ও ছোট মিক্স হয় না */
+const genderOf = x => x.gender || (x.categories?.includes('kids') ? 'kids' : 'women');
 function relatedHTML(p) {
+  const g = genderOf(p);
   const score = x => (x.in_stock ? 10 : 0) + x.categories.filter(c => c !== 'new' && p.categories.includes(c)).length;
-  return stripHTML('Related Products', products.filter(x => x.id !== p.id).sort((a, b) => score(b) - score(a)).slice(0, 4));
+  return stripHTML('Related Products', products.filter(x => x.id !== p.id && genderOf(x) === g).sort((a, b) => score(b) - score(a)).slice(0, 4));
 }
 function stripHTML(title, items) {
   if (!items.length) return '';
@@ -820,7 +828,7 @@ function openProduct(id) {
       <div class="thumbs">${p.images.map((s, i) => `<button data-thumb="${esc(s)}" class="${i ? '' : 'on'}"><img src="${esc(s)}" alt="ছবি ${i + 1}"></button>`).join('')}</div>
     </div>
     <div class="info">
-      <div class="info-top"><p class="type-label">${typeOf(p) || 'লেডিস ফ্যাশন'}</p>
+      <div class="info-top"><p class="type-label">${typeOf(p) || (genderOf(p) === 'kids' ? "Kids' Wear" : 'লেডিস ফ্যাশন')}</p>
         <button type="button" class="share" data-share><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Share</button></div>
       <h2>${esc(p.title)}</h2>
       <div class="price-line">${priceHTML(p)}${off ? `<span class="off">−${off}%</span>` : ''}</div>
@@ -932,7 +940,7 @@ async function applyCoupon() {
   const note = $('#couponNote');
   if (!code) { coupon = null; if (note) note.textContent = ''; }
   else {
-    const res = await fetch('/api/coupon', { method: 'POST', body: JSON.stringify({ code, subtotal }) }).then(r => r.json()).catch(() => ({}));
+    const res = await fetch('/api/coupon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, subtotal }) }).then(r => r.json()).catch(() => ({}));
     coupon = res.discount > 0 ? { code, discount: res.discount, subtotal } : null;
     if (note) note.textContent = coupon ? '✓ কুপন যোগ হয়েছে' : 'এই কুপনটি এখন প্রযোজ্য নয়।';
   }

@@ -1,17 +1,25 @@
 import { admin } from './admin.js';
 import { auth, customer } from './auth.js';
-// নতুন ব্যাকএন্ড (D1 + R2): প্রোডাক্ট, ব্যানার, সেটিংস, কুপন, অর্ডার
+import { safeJsonParse, checkStockAvailable, ensureStockTakenColumn } from './stock.js';
+
+// ব্যাকএন্ড API (D1 + R2): প্রোডাক্ট, ব্যানার, সেটিংস, কুপন, অর্ডার
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (error, status = 400) => json({ error }, status);
 const all = async (env, sql, ...args) => (await env.DB.prepare(sql).bind(...args).all()).results;
 const one = (env, sql, ...args) => env.DB.prepare(sql).bind(...args).first();
 
-const product = p => ({ ...p, categories: JSON.parse(p.categories), colors: JSON.parse(p.colors),
-  sizes: JSON.parse(p.sizes), images: JSON.parse(p.images), in_stock: !!p.in_stock });
+const product = p => ({
+  ...p,
+  categories: safeJsonParse(p.categories, []),
+  colors: safeJsonParse(p.colors, []),
+  sizes: safeJsonParse(p.sizes, []),
+  images: safeJsonParse(p.images, []),
+  in_stock: !!p.in_stock
+});
 
 async function settings(env) {
   const row = await one(env, 'SELECT data FROM site_settings WHERE id=1');
-  return row ? JSON.parse(row.data) : {};
+  return row ? safeJsonParse(row.data, {}) : {};
 }
 
 async function discountFor(env, code, subtotal) {
@@ -49,6 +57,10 @@ async function placeOrder(request, env) {
     items.push({ product_id: p.id, sku: p.sku, name: p.title, size: item.size, color: item.color, qty, price });
   }
 
+  // স্টক সংখ্যা দেওয়া থাকলে অর্ডার নেওয়ার আগেই পর্যাপ্ত স্টক চেক করা হয়
+  const stockCheck = await checkStockAvailable(env.DB, items);
+  if (!stockCheck.ok) return fail('product unavailable');
+
   const s = (await settings(env)).settings || {};
   const delivery = Number(b.delivery_area === 'inside' ? s.feeInside ?? 80 : s.feeOutside ?? 150);
   const coupon = String(b.coupon_code || '').trim().toUpperCase() || null;
@@ -59,22 +71,32 @@ async function placeOrder(request, env) {
     const used = await env.DB.prepare('UPDATE coupons SET used_count=used_count+1 WHERE code=? AND (max_uses IS NULL OR used_count<max_uses)').bind(coupon).run();
     if (!used.meta.changes) return fail('invalid coupon');
   }
-  const total = subtotal - discount + delivery, order_code = newCode();
-  try {
-    await env.DB.prepare(`INSERT INTO orders (order_code,customer_name,phone,address,delivery_area,items,subtotal,delivery_charge,total,coupon_code,discount,user_id)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).bind(order_code, name, phone, address, b.delivery_area, JSON.stringify(items), subtotal, delivery, total, coupon, discount, (await customer(request, env))?.id ?? null).run();
-  } catch (e) {
-    if (coupon) await env.DB.prepare('UPDATE coupons SET used_count=used_count-1 WHERE code=?').bind(coupon).run();
-    console.error(e);
-    return fail('order failed, try again', 500);
+  const hasStockCol = await ensureStockTakenColumn(env);
+  const total = subtotal - discount + delivery;
+  const userId = (await customer(request, env))?.id ?? null;
+  let lastError = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const order_code = newCode();
+    try {
+      const sql = hasStockCol
+        ? `INSERT INTO orders (order_code,customer_name,phone,address,delivery_area,items,subtotal,delivery_charge,total,coupon_code,discount,user_id,stock_taken) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0)`
+        : `INSERT INTO orders (order_code,customer_name,phone,address,delivery_area,items,subtotal,delivery_charge,total,coupon_code,discount,user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`;
+      await env.DB.prepare(sql).bind(order_code, name, phone, address, b.delivery_area, JSON.stringify(items), subtotal, delivery, total, coupon, discount, userId).run();
+      return json({ order_code, subtotal, delivery_charge: delivery, discount, total }, 201);
+    } catch (e) {
+      lastError = e;
+      if (!/UNIQUE.*order_code/i.test(e?.message || '')) break;
+    }
   }
-  return json({ order_code, subtotal, delivery_charge: delivery, discount, total }, 201);
+  if (coupon) await env.DB.prepare('UPDATE coupons SET used_count=MAX(used_count-1,0) WHERE code=?').bind(coupon).run();
+  console.error(JSON.stringify({ message: 'placeOrder failed', error: lastError?.message || String(lastError) }));
+  return fail('order failed, try again', 500);
 }
 
-export async function api(request, env, url) {
+export async function api(request, env, url, ctx) {
   const route = `${request.method} ${url.pathname}`;
-  if (url.pathname.startsWith('/api/auth/')) return auth(request, env, url);
-  if (url.pathname.startsWith('/api/admin/')) return admin(request, env, url);
+  if (url.pathname.startsWith('/api/auth/')) return auth(request, env, url, ctx);
+  if (url.pathname.startsWith('/api/admin/')) return admin(request, env, url, ctx);
   if (route === 'GET /api/products') return json((await all(env, 'SELECT * FROM products ORDER BY created_at DESC')).map(product));
   if (route === 'GET /api/banners') return json(await all(env, 'SELECT * FROM hero_banners WHERE is_active=1 ORDER BY sort_order, created_at DESC'));
   if (route === 'GET /api/settings') return json(await settings(env));
@@ -98,7 +120,16 @@ export async function api(request, env, url) {
 }
 
 export async function media(env, url) {
-  const file = await env.MEDIA.get(decodeURIComponent(url.pathname.slice('/media/'.length)));
+  let key;
+  try {
+    key = decodeURIComponent(url.pathname.slice('/media/'.length));
+  } catch {
+    return new Response('Bad Request', { status: 400 });
+  }
+  if (!key || key.includes('..') || key.includes('/') || key.includes('\\')) {
+    return new Response('Not found', { status: 404 });
+  }
+  const file = await env.MEDIA.get(key);
   if (!file) return new Response('Not found', { status: 404 });
   return new Response(file.body, { headers: { 'Content-Type': file.httpMetadata?.contentType || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000' } });
 }
