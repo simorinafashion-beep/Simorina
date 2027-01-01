@@ -12,7 +12,7 @@ const product = p => ({
   ...p,
   categories: safeJsonParse(p.categories, []),
   colors: safeJsonParse(p.colors, []),
-  sizes: safeJsonParse(p.sizes, []),
+  sizes: p.stitching === 'both' ? [...new Set([...safeJsonParse(p.sizes, []), 'Unstitched'])] : safeJsonParse(p.sizes, []),
   images: safeJsonParse(p.images, []),
   in_stock: !!p.in_stock
 });

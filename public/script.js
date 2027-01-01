@@ -857,9 +857,9 @@ function openProduct(id) {
       <p class="stock ${p.in_stock ? '' : 'none'}">${p.in_stock ? 'স্টকে আছে' : 'স্টক শেষ'}</p>
       ${p.details ? `<p class="long">${esc(p.details)}</p>` : ''}
       <div><p class="pick-label"><b>কালার:</b> <span id="colorName">${esc(sel.color)}</span></p>${chips('color', p.colors)}</div>
-      ${both ? `<div><p class="pick-label"><b>টাইপ:</b></p><div class="chips"><button type="button" data-type="Stitched">Stitched (রেডি মেইড)</button><button type="button" data-type="Unstitched">Unstitched (আনস্টিচড)</button></div></div>` : ''}
-    <div class="size-qty">
-        <div><p class="pick-label"><b>সাইজ:</b> <span id="sizeName">${esc(sel.size)}</span></p>${chips('size', p.sizes)}</div>
+      ${both ? `<div><p class="pick-label"><b>টাইপ / Stitching:</b> <span id="typeName">Stitched</span></p><div class="chips type-cards"><button type="button" data-type="Stitched" class="on"><b>Stitched</b><small>রেডি মেইড (সাইজ প্রযোজ্য)</small></button><button type="button" data-type="Unstitched" class=""><b>Unstitched</b><small>আনস্টিচড (Free Size)</small></button></div></div>` : ''}
+      <div class="size-qty">
+        <div id="sizeBox"><p class="pick-label"><b>সাইজ:</b> <span id="sizeName">${esc(sel.size)}</span></p>${chips('size', p.sizes)}</div>
         <div><p class="pick-label"><b>পরিমাণ</b></p><span class="qty"><button data-q="-1" aria-label="কমান">−</button><span id="q">1</span><button data-q="1" aria-label="বাড়ান">+</button></span></div>
       </div>
       ${p.in_stock && (p.sizes.length > 1 || p.colors.length > 1) ? `<div class="more-box">
@@ -877,6 +877,12 @@ function openProduct(id) {
       </div>
     </div>
   </div>${relatedHTML(p)}${recentHTML(p)}`;
+
+  if (both) {
+    $('[data-size="Unstitched"]', page).hidden = true;
+    if (ready_sizes.length === 1) { sel.size = ready_sizes[0]; $('[data-size]', page).classList.add('on'); }
+    $('#sizeName').textContent = sel.size;
+  }
 
   const zoom = $('#zoom'), big = $('img', zoom);
   const move = e => {
@@ -910,7 +916,8 @@ function openProduct(id) {
     } else if (d.type) {
       const un = d.type === 'Unstitched';
       $$('[data-type]', page).forEach(x => x.classList.toggle('on', x === b));
-      $$('[data-size]', page).forEach(x => (x.hidden = (x.dataset.size === 'Unstitched') !== un));
+      $('#sizeBox').style.visibility = un ? 'hidden' : '';
+      $('#typeName').textContent = d.type;
       mark('size', un ? 'Unstitched' : ready_sizes.length === 1 ? ready_sizes[0] : '');
       $('#pickError').textContent = '';
     } else if (d.size || d.color) {
@@ -927,7 +934,7 @@ function openProduct(id) {
       if (!ready()) return;
       addToCart(p, sel);
       if (p.colors.length > 1) mark('color', '');
-      if (p.sizes.length > 1) mark('size', '');
+      if (p.sizes.length > 1 && sel.size !== 'Unstitched') mark('size', '');
       sel.qty = 1; $('#q').textContent = 1;
       toast('কার্টে যোগ হয়েছে ✓ এবার অন্য কালার/সাইজ বাছুন');
     } else if ('wa' in d) {

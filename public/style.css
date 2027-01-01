@@ -512,3 +512,6 @@ body.scroll-down .wa-float,body.scroll-down .msg-float{transform:scale(.92);opac
   .msg-float{bottom:calc(80px + env(safe-area-inset-bottom))}
   .wa-float{bottom:calc(134px + env(safe-area-inset-bottom))}
 }
+
+.type-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.type-cards button small{display:block;font-weight:400}
