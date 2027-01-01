@@ -15,8 +15,8 @@ document.querySelectorAll('.theme-switcher button').forEach(b =>
   b.addEventListener('click', () => applyTheme(b.dataset.theme)));
 applyTheme(localStorage.getItem('simorina-theme') || 'blush');
 
-// ================== কনফিগ ==================
-const sb = supabase.createClient('https://mpftrnycvwoqooxuhbil.supabase.co', 'sb_publishable_Ndza8y9YaFsGokvq8vlJjA_VpnoDKcp', { auth: { flowType: 'pkce' } });
+// ================== কনফিগ (cf-db.js Cloudflare D1/R2 ব্যাকএন্ড ব্যবহার করে) ==================
+const sb = supabase.createClient(location.origin, 'cf');
 const SITE_PHONE = '01922261868';
 
 // ================== স্টেট ==================
@@ -117,13 +117,18 @@ async function uploadImage(original, bucket){
   if (error) throw error;
   return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
-/* আর কেউ ব্যবহার না করলে আপলোড করা ফাইল মুছে ফেলা */
+/* আর কেউ ব্যবহার না করলে আপলোড করা ফাইল (R2 /media/) মুছে ফেলা */
 async function removeFiles(urls){
   const used = new Set([...products.flatMap(p => p.images || []), ...banners.map(b => b.image_url), ...blogs.map(b => b.image_url)]);
+  const keys = [];
   for (const url of urls) {
-    const m = /\/object\/public\/(product-images|hero-banners)\/(.+)$/.exec(url || '');
-    if (m && !used.has(url)) await sb.storage.from(m[1]).remove([m[2]]);
+    if (!url || used.has(url)) continue;
+    const cf = /\/media\/([^?#]+)/.exec(url);
+    if (cf) { keys.push(cf[1]); continue; }
+    const m = /\/object\/public\/(product-images|hero-banners)\/(.+)$/.exec(url);
+    if (m) await sb.storage.from(m[1]).remove([m[2]]);
   }
+  if (keys.length) await sb.storage.from('media').remove(keys);
 }
 async function resolveImage(urlInput, fileInput, bucket){
   if (fileInput?.files?.[0]) return await uploadImage(fileInput.files[0], bucket);
@@ -778,7 +783,7 @@ $('#orderForm').addEventListener('submit', async e => {
     const meta = await sb.from('order_meta').upsert({ order_id: isEdit ? id : res.data[0].id, courier: $('#oCourier').value, notes: $('#oNotes').value.trim() });
     if (meta.error) throw meta.error;
     closeModal('orderModal');
-    await loadOrders();
+    await Promise.all([loadOrders(), loadProducts(), loadExtra()]);
     seen = new Set(orders.map(o => String(o.id)));
     toast('অর্ডার সংরক্ষিত হয়েছে!');
   } catch (err) { toast('ব্যর্থ: '+err.message, 'error'); }
@@ -808,7 +813,7 @@ window.editOrder = function(id){
 window.updateOrderStatus = async function(id, status){
   const { error } = await sb.from('orders').update({ status: cap(status) }).eq('id', id);
   if (error) { toast('ব্যর্থ: '+error.message, 'error'); return; }
-  await loadOrders();
+  await Promise.all([loadOrders(), loadProducts(), loadExtra()]);
   toast('স্ট্যাটাস আপডেট হয়েছে!');
 };
 
@@ -816,7 +821,7 @@ window.deleteOrder = async function(id){
   if (!sure(String(id))) return;
   const { error } = await sb.from('orders').delete().eq('id', id);
   if (error) { toast('ব্যর্থ: '+error.message, 'error'); return; }
-  await loadOrders();
+  await Promise.all([loadOrders(), loadProducts(), loadExtra()]);
   toast('অর্ডার ডিলিট হয়েছে!');
 };
 
@@ -924,7 +929,7 @@ $('#bannerForm').addEventListener('submit', async e => {
   try {
     const old = banners.find(x => String(x.id) === id);
     const img = await resolveImage($('#bImageUrl').value, $('#bImageFile'), 'hero-banners');
-    if (!img || !/^(https:\/\/|assets\/)/.test(img)) throw new Error('ছবি আপলোড করুন বা https:// লিংক দিন');
+    if (!img || !/^(\/media\/|https:\/\/|assets\/)/.test(img)) throw new Error('ছবি আপলোড করুন বা https:// লিংক দিন');
     const payload = {
       headline: $('#bTitle').value.trim(), subheadline: $('#bSubtitle').value.trim(),
       image_url: img, cta_label: $('#bCta').value.trim() || 'Shop Now', cta_link: $('#bLink').value.trim() || '#products',
@@ -1317,8 +1322,8 @@ async function loadLogs(){
 }
 function renderLogs(){
   const q = $('#logSearch').value.trim().toLowerCase();
-  const what = { INSERT:'➕ যোগ', UPDATE:'✏️ পরিবর্তন', DELETE:'🗑️ ডিলিট' };
-  const where = { products:'প্রোডাক্ট', orders:'অর্ডার', hero_banners:'ব্যানার', coupons:'কুপন', blog_posts:'ব্লগ', reviews:'রিভিউ' };
+  const what = { INSERT:'➕ যোগ', UPDATE:'✏️ পরিবর্তন', UPSERT:'💾 সেভ', DELETE:'🗑️ ডিলিট' };
+  const where = { products:'প্রোডাক্ট', orders:'অর্ডার', hero_banners:'ব্যানার', coupons:'কুপন', blog_posts:'ব্লগ', reviews:'রিভিউ', product_private:'ক্রয় মূল্য/স্টক', site_settings:'সেটিংস', order_meta:'অর্ডার নোট', order_returns:'রিটার্ন' };
   $('#logsBody').innerHTML = logs.filter(l => !q || `${l.actor} ${l.item}`.toLowerCase().includes(q))
     .map(l => `<tr><td>${new Date(l.created_at).toLocaleString('bn-BD')}</td><td>${esc(l.actor)}</td><td>${what[l.action]||esc(l.action)}</td><td>${where[l.table_name]||esc(l.table_name)}</td><td>${esc(l.item)}</td></tr>`).join('')
     || emptyRow(5,'কোনো রেকর্ড নেই');
@@ -1352,7 +1357,8 @@ $('#btnAddProduct').addEventListener('click', () => fillPrivate(null));
 function profitOf(list){
   let profit = 0, missing = 0;
   list.forEach(o => (Array.isArray(o.items)?o.items:[]).forEach(i => {
-    const p = products.find(x => x.title === (i.title||i.name)), c = p && privOf(p.id)?.cost_price;
+    const p = (i.product_id && products.find(x => String(x.id) === String(i.product_id))) || products.find(x => x.title === (i.title||i.name));
+    const c = p && privOf(p.id)?.cost_price;
     const q = Number(i.qty||i.quantity)||1;
     if (c == null) missing += q; else profit += (Number(i.price||0) - Number(c)) * q;
   }));

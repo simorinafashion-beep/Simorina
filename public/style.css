@@ -507,7 +507,7 @@ details.form summary{cursor:pointer;font-weight:600;padding:6px 0}
 .wa-float{bottom:calc(68px + env(safe-area-inset-bottom))}
 .wa-float img{width:44px;height:44px}
 .msg-float img{width:24px;height:24px}
-body.scroll-down .wa-float,body.scroll-down .msg-float{transform:translateX(40px);opacity:.45}
+body.scroll-down .wa-float,body.scroll-down .msg-float{transform:scale(.92);opacity:.72}
 @media (max-width:719px){
   .msg-float{bottom:calc(80px + env(safe-area-inset-bottom))}
   .wa-float{bottom:calc(134px + env(safe-area-inset-bottom))}
