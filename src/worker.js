@@ -118,6 +118,15 @@ export default {
   async fetch(request, env, ctx) {
     try {
       const url = new URL(request.url), path = url.pathname;
+      // www.simorina.com → simorina.com (কার্ট, লগইন ও SEO এক ঠিকানায় রাখার জন্য)
+      // /media/* আগের ছবির লিংকগুলোর জন্য সরাসরি সার্ভ হয় যাতে বাড়তি রিডাইরেক্ট না লাগে
+      if (url.hostname === 'www.simorina.com' && !path.startsWith('/media/')) {
+        url.hostname = 'simorina.com';
+        url.protocol = 'https:';
+        const status = request.method === 'GET' || request.method === 'HEAD' ? 301 : 308;
+        return Response.redirect(url.toString(), status);
+      }
+      if (/^\/(admin(\.html|\/)?|index\.html)$/.test(path)) return env.ASSETS.fetch(request);
       if (path === '/robots.txt') return new Response(`User-agent: *\nAllow: /\n\nSitemap: ${url.origin}/sitemap.xml\n`);
       if (path === '/sitemap.xml') return sitemap(env.DB, url.origin);
       if (path === '/api/og') return ogImage(env, url);
