@@ -170,6 +170,22 @@ export async function admin(request, env, url, ctx) {
 
   const [kind, id] = path.split('/');
   if (kind === 'me') return json({ user: me });
+  if (kind === 'registered') {
+    const { results } = await env.DB.prepare('SELECT email FROM users WHERE is_admin=0').all();
+    return json({ phones: results.map(u => u.email.split('@')[0]).filter(p => /^01\d{9}$/.test(p)) });
+  }
+  if (kind === 'reset-password' && method === 'POST') {
+    const phone = String((await body()).phone || '').replace(/\D/g, '').slice(-11);
+    if (!/^01[3-9]\d{8}$/.test(phone)) return fail('সঠিক মোবাইল নম্বর নেই');
+    // শুধু লগইন আইডি দিয়ে মেলানো হয়; প্রোফাইলের ফোন যে কেউ বদলাতে পারে
+    const user = await one(env, 'SELECT id FROM users WHERE email=? AND is_admin=0', phone + '@phone.happy-web-blush-two.vercel.app');
+    if (!user) return fail('এই নম্বরে কোনো অ্যাকাউন্ট নেই', 404);
+    const password = random().slice(0, 10);
+    await run(env, 'UPDATE users SET password_hash=? WHERE id=?', await hash(password), user.id);
+    await run(env, 'DELETE FROM sessions WHERE user_id=?', user.id);
+    await run(env, 'INSERT INTO activity_logs (actor,action,table_name,item) VALUES (?,?,?,?)', me.email, 'update', 'users', 'password reset ' + phone);
+    return json({ password });
+  }
   if (kind === 'db' && method === 'POST') return query(env, await body(), me);
   if (kind === 'logout' && method === 'POST') { await run(env, 'DELETE FROM sessions WHERE token_hash=?', await sha(token)); return json({ ok: true }); }
   if (kind === 'media' && id === 'delete' && method === 'POST') {

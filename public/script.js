@@ -681,7 +681,8 @@ function renderNewPassword() {
 
 async function renderProfile() {
   const page = $('#accountPage'), me = user.user_metadata || {};
-  page.innerHTML = `<div class="panel narrow"><h2>আমার অ্যাকাউন্ট</h2><p>${esc(userLabel(user))}</p>
+  page.innerHTML = `<div class="chips acc-menu" style="justify-content:center;margin-bottom:16px"><button type="button" data-tab="profile">প্রোফাইল</button><button type="button" data-tab="orders" class="on">আমার অর্ডার</button><button type="button" data-tab="pass">পাসওয়ার্ড</button></div>
+    <div class="panel narrow" data-pane="profile" hidden><h2>আমার অ্যাকাউন্ট</h2><p>${esc(userLabel(user))}</p>
       <form class="form" id="profileForm">
         <label>নাম<input type="text" name="full_name" maxlength="80" value="${esc(me.full_name || me.name)}"></label>
         <label>মোবাইল<input type="tel" name="phone" maxlength="20" value="${esc(me.phone)}"></label>
@@ -689,7 +690,18 @@ async function renderProfile() {
         <button class="btn">সেভ করুন</button>
       </form>
       <button class="btn ghost full" id="signOut">লগআউট</button>${helpHTML()}</div>
-    <div class="panel narrow"><h3>আমার অর্ডার</h3><div id="myOrders">লোড হচ্ছে...</div></div>`;
+    <div class="panel narrow" data-pane="orders"><h3>আমার অর্ডার</h3><div id="myOrders">লোড হচ্ছে...</div><div class="row" id="orderPager"></div></div>
+    <form class="panel form narrow" data-pane="pass" id="passForm" hidden><h3>পাসওয়ার্ড বদলান</h3><label>নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<input type="password" name="password" minlength="8" required autocomplete="new-password"></label><button class="btn">বদলান</button></form>`;
+  $$('[data-tab]', page).forEach(b => (b.onclick = () => {
+    $$('[data-tab]', page).forEach(x => x.classList.toggle('on', x === b));
+    $$('[data-pane]', page).forEach(x => (x.hidden = x.dataset.pane !== b.dataset.tab));
+  }));
+  $('#passForm').onsubmit = async e => {
+    e.preventDefault();
+    const res = await db.auth.updateUser({ password: new FormData(e.target).get('password') });
+    if (res.error) return toast(authMessage(res.error));
+    e.target.reset(); toast('পাসওয়ার্ড বদলেছে ✓');
+  };
   $('#profileForm').onsubmit = async e => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.target));
@@ -703,11 +715,19 @@ async function renderProfile() {
   const { data, error } = await db.from('orders').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(50);
   const box = $('#myOrders');
   if (!box) return;
-  box.innerHTML = error ? 'অর্ডার আনা যায়নি।' : data.map(o => `<div class="my-order">
+  if (error) { box.textContent = 'অর্ডার আনা যায়নি।'; return; }
+  let n = 0;
+  const pages = Math.ceil(data.length / 5);
+  const draw = () => {
+    box.innerHTML = data.slice(n * 5, n * 5 + 5).map(o => `<div class="my-order">
       <div class="row"><b>${esc(o.order_code)}</b><span>${esc(o.status)}</span></div>
       <small>${esc(postDate(o.created_at))} · ${o.items.map(i => `${esc(i.name)} × ${esc(i.qty)}`).join(', ')}</small>
       <div class="row"><span>মোট</span><b>${tk(o.total)}</b></div>
     </div>`).join('') || '<p>লগইন অবস্থায় করা অর্ডার এখানে দেখা যাবে।</p>';
+    $('#orderPager').innerHTML = pages > 1 ? `<button class="btn ghost" data-p="-1" ${n ? '' : 'disabled'}>পূর্ববর্তী</button><span>${n + 1} / ${pages}</span><button class="btn ghost" data-p="1" ${n < pages - 1 ? '' : 'disabled'}>পরবর্তী</button>` : '';
+    $$('#orderPager [data-p]').forEach(b => (b.onclick = () => { n += Number(b.dataset.p); draw(); }));
+  };
+  draw();
 }
 
 /* ---------- layers ---------- */
@@ -817,6 +837,8 @@ function openProduct(id) {
   // একটি মাত্র অপশন থাকলে আগেই বেছে রাখা হয়, সাইজ কাস্টমারকে বাছতে হবে
   const sel = { size: p.sizes.length === 1 ? p.sizes[0] : '', color: p.colors.length === 1 ? p.colors[0] : '', qty: 1 };
   const chips = (key, values) => `<div class="chips pick-${key}">${values.map(v => `<button type="button" data-${key}="${esc(v)}" class="${sel[key] === v ? 'on' : ''}">${key === 'color' ? dot(v) : ''}${esc(v)}</button>`).join('')}</div>`;
+  const ready_sizes = p.sizes.filter(s => s !== 'Unstitched');
+  const both = p.sizes.includes('Unstitched') && ready_sizes.length > 0;
   const off = p.sale_price != null && p.sale_price < p.price ? Math.round((1 - p.sale_price / p.price) * 100) : 0;
   const acc = (title, html, open) => `<details class="acc"${open ? ' open' : ''}><summary>${title}</summary>${html}</details>`;
   const facts = [['ধরন', typeOf(p)], ['ফেব্রিক', p.fabric], ['কাজ', p.work], ['রং', p.colors.join(', ')], ['সাইজ', p.sizes.join(', ')]]
@@ -835,7 +857,8 @@ function openProduct(id) {
       <p class="stock ${p.in_stock ? '' : 'none'}">${p.in_stock ? 'স্টকে আছে' : 'স্টক শেষ'}</p>
       ${p.details ? `<p class="long">${esc(p.details)}</p>` : ''}
       <div><p class="pick-label"><b>কালার:</b> <span id="colorName">${esc(sel.color)}</span></p>${chips('color', p.colors)}</div>
-      <div class="size-qty">
+      ${both ? `<div><p class="pick-label"><b>টাইপ:</b></p><div class="chips"><button type="button" data-type="Stitched">Stitched (রেডি মেইড)</button><button type="button" data-type="Unstitched">Unstitched (আনস্টিচড)</button></div></div>` : ''}
+    <div class="size-qty">
         <div><p class="pick-label"><b>সাইজ:</b> <span id="sizeName">${esc(sel.size)}</span></p>${chips('size', p.sizes)}</div>
         <div><p class="pick-label"><b>পরিমাণ</b></p><span class="qty"><button data-q="-1" aria-label="কমান">−</button><span id="q">1</span><button data-q="1" aria-label="বাড়ান">+</button></span></div>
       </div>
@@ -884,6 +907,12 @@ function openProduct(id) {
     } else if (d.thumb) {
       big.src = d.thumb;
       $$('.thumbs button').forEach(x => x.classList.toggle('on', x === b));
+    } else if (d.type) {
+      const un = d.type === 'Unstitched';
+      $$('[data-type]', page).forEach(x => x.classList.toggle('on', x === b));
+      $$('[data-size]', page).forEach(x => (x.hidden = (x.dataset.size === 'Unstitched') !== un));
+      mark('size', un ? 'Unstitched' : ready_sizes.length === 1 ? ready_sizes[0] : '');
+      $('#pickError').textContent = '';
     } else if (d.size || d.color) {
       mark(d.size ? 'size' : 'color', d.size || d.color);
       $('#pickError').textContent = '';

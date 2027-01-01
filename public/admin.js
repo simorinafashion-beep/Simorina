@@ -1403,13 +1403,33 @@ function customers(){
   });
   return [...m.values()].sort((a,b) => b.total - a.total);
 }
+let registered = null, custFilter = 'all';
 function renderCustomers(){
+  if (!registered) {
+    registered = new Set();
+    fetch('/api/admin/registered').then(r => r.json()).then(d => { registered = new Set(d.phones || []); renderCustomers(); }).catch(() => {});
+  }
+  const every = customers();
+  const groups = { all: every, registered: every.filter(c => registered.has(c.k)), guest: every.filter(c => !registered.has(c.k)), repeat: every.filter(c => c.list.length > 1) };
+  const labels = { all: 'All', registered: 'Registered', guest: 'Guest', repeat: 'Repeat' };
+  $('#custFilters').innerHTML = Object.keys(labels).map(f => `<button type="button" class="btn btn-sm ${f === custFilter ? 'btn-primary' : 'btn-outline'}" data-f="${f}">${labels[f]} (${groups[f].length})</button>`).join('') + ` <strong>মোট বিক্রি: ৳${fmt(every.reduce((n, c) => n + c.total, 0))}</strong>`;
+  $$('#custFilters [data-f]').forEach(b => b.onclick = () => { custFilter = b.dataset.f; renderCustomers(); });
   const q = $('#custSearch').value.trim().toLowerCase();
-  const list = customers().filter(c => !q || `${c.name} ${c.phone}`.toLowerCase().includes(q));
-  $('#customersBody').innerHTML = list.map(c => `<tr><td><strong>${esc(c.name)}</strong> ${c.list.length>1?'<span class="badge badge-green">রিপিট</span>':''}</td>
+  const list = groups[custFilter].filter(c => !q || `${c.name} ${c.phone}`.toLowerCase().includes(q));
+  $('#customersBody').innerHTML = list.map(c => `<tr><td><strong>${esc(c.name)}</strong> ${registered.has(c.k)?'<span class="badge badge-green">Registered</span> ':''}${c.list.length>1?'<span class="badge badge-green">রিপিট</span>':''}</td>
     <td>${esc(c.phone)}</td><td>${c.list.length}</td><td>৳${fmt(c.total)}</td><td>${c.bad}</td>
     <td>${new Date(Math.max(...c.list.map(o => new Date(o.created_at)))).toLocaleDateString('bn-BD')}</td>
-    <td><button class="btn btn-sm btn-outline" data-k="${esc(c.k)}">দেখুন</button></td></tr>`).join('') || emptyRow(7,'কোনো কাস্টমার নেই');
+    <td><button class="btn btn-sm btn-outline" data-k="${esc(c.k)}">দেখুন</button> <button class="btn btn-sm btn-outline" data-reset="${esc(c.k)}">🔑 Reset Pass</button></td></tr>`).join('') || emptyRow(7,'কোনো কাস্টমার নেই');
+  $$('#customersBody [data-reset]').forEach(b => b.onclick = async () => {
+    const phone = b.dataset.reset;
+    if (!confirm(`${phone} — কাস্টমারের পরিচয় যাচাই করেছেন? নতুন পাসওয়ার্ড তৈরি হবে।`)) return;
+    b.disabled = true;
+    const r = await fetch('/api/admin/reset-password', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ phone }) });
+    const data = await r.json().catch(() => ({}));
+    b.disabled = false;
+    if (!r.ok) return alert(data.error || 'রিসেট করা যায়নি');
+    prompt(`${phone} এর নতুন পাসওয়ার্ড (কপি করে কাস্টমারকে দিন):`, data.password);
+  });
   $$('#customersBody [data-k]').forEach(b => b.onclick = () => {
     const c = list.find(x => x.k === b.dataset.k);
     $('#histTitle').textContent = `${c.name} — ${c.phone}`;
