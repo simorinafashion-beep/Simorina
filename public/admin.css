@@ -28,23 +28,31 @@ body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--i
 .sw-navy{background:#2c3e50}.sw-emerald{background:#2a9d8f}
 
 /* সাইডবার */
-.sidebar{width:240px;background:linear-gradient(180deg,var(--ink),#2a1f23);color:#fff;
-  flex-shrink:0;display:flex;flex-direction:column;padding:20px 0;position:sticky;top:0;
-  height:100vh;overflow-y:auto}
-.sidebar .brand{padding:0 20px 18px;font-size:1.15rem;font-weight:800;
-  border-bottom:1px solid rgba(255,255,255,.10);margin-bottom:14px;color:#fff;letter-spacing:.5px}
-.sidebar .brand small{display:block;font-size:.68rem;font-weight:500;color:var(--gold);
-  margin-top:3px;letter-spacing:1.5px}
-.sidebar nav a{display:flex;align-items:center;gap:10px;padding:11px 20px;color:#c9b8bc;
-  text-decoration:none;font-size:.92rem;transition:.2s;border-left:3px solid transparent}
-.sidebar nav a:hover{background:rgba(255,255,255,.05);color:#fff}
+.sidebar{width:240px;background:linear-gradient(180deg,var(--ink),#2a1f23);color:#e6d8da;
+  flex-shrink:0;display:flex;flex-direction:column;padding:0;position:sticky;top:0;
+  height:100vh;overflow-y:auto;box-shadow:2px 0 10px rgba(0,0,0,.15)}
+.sidebar .brand{font-family:'Poppins',sans-serif;padding:20px 18px 16px;font-size:1.18rem;font-weight:700;
+  border-bottom:1px solid rgba(255,255,255,.12);color:#fff;letter-spacing:.5px}
+.sidebar .brand small{display:block;font-family:'Poppins',sans-serif;font-size:.63rem;font-weight:600;
+  color:var(--gold);margin-top:3px;letter-spacing:1.2px}
+.sidebar nav{padding:12px 0;display:flex;flex-direction:column;gap:2px}
+.sidebar nav a{display:flex;align-items:center;gap:12px;margin:0 10px;padding:10px 14px;color:#dec9cc;
+  text-decoration:none;font-size:.94rem;font-weight:400;border-radius:6px;transition:all .2s ease;
+  border-left:3px solid transparent}
+.sidebar nav a:hover{background:rgba(255,255,255,.06);color:#fff}
 .sidebar nav a.active{background:var(--brand-soft);color:var(--brand-dark);
-  border-left-color:var(--brand);font-weight:700}
-.sidebar nav a .icon{font-size:1.05rem;width:22px;text-align:center}
-.sidebar .user-box{margin-top:auto;padding:14px 20px;border-top:1px solid rgba(255,255,255,.10);font-size:.82rem}
-.sidebar .user-box .email{color:#c9b8bc;word-break:break-all;margin-bottom:4px}
+  border-left-color:var(--brand);border-radius:0 6px 6px 0;margin-left:0;margin-right:6px;
+  padding-left:21px;font-weight:600}
+.sidebar nav a .icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex-shrink:0}
+.sidebar nav a svg,.sidebar .shop-link svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;fill:none;flex-shrink:0}
+.sidebar nav a.active svg{stroke:var(--brand-dark);stroke-width:2}
+.sidebar .user-box{margin-top:auto;padding:14px 18px;border-top:1px solid rgba(255,255,255,.12);font-size:.82rem}
+.sidebar .user-box .email{color:#dec9cc;word-break:break-all;margin-bottom:4px}
 .sidebar .user-box .role{display:inline-block;padding:2px 10px;border-radius:20px;
-  background:var(--gold);color:var(--ink);font-size:.72rem;font-weight:700}
+  background:var(--gold);color:#2a1f23;font-size:.72rem;font-weight:700}
+.sidebar .shop-link{display:inline-flex;align-items:center;gap:8px;color:#dec9cc;text-decoration:none;transition:color .2s}
+.sidebar .shop-link:hover{color:#fff}
+.sidebar .shop-link svg{width:16px;height:16px}
 
 /* মেইন */
 .main{flex:1;padding:24px 30px;overflow-y:auto;max-width:100%}
@@ -290,6 +298,7 @@ html.dark{--ink:#f4eaec!important;--ink-soft:#dccdd1!important;--muted:#a8979c!i
   --bg:#171214!important;--card:#221b1e!important;--brand-soft:#352529!important;--brand-dark:#f0a9b3!important}
 html.dark .sidebar{background:#100c0e}
 html.dark .sidebar nav a.active{color:#fff}
+html.dark .sidebar nav a.active svg{stroke:#fff}
 html.dark tbody tr:hover{background:#2a2125}
 html.dark input,html.dark select,html.dark textarea,html.dark .checkbox-group label{background:var(--card)!important;color:var(--ink)}
 html.dark .btn-primary,html.dark .quick button{background:#a95e6a}
