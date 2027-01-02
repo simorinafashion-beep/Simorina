@@ -618,7 +618,8 @@ function renderAccount() {
       <p class="error" id="authError" role="alert"></p>
       <button class="btn-gold">${signup ? 'Create account' : 'Sign in'}</button>
     </form>
-    ${social.length ? '<p class="or">অথবা</p>' : ''}
+    <p class="or">অথবা</p>
+    <button type="button" class="btn full social google" id="gLogin">Google দিয়ে চালিয়ে যান</button>
     ${social.map(([k, v]) => `<button class="btn full social ${k}" data-oauth="${k}">${v} দিয়ে চালিয়ে যান</button>`).join('')}
     <p class="auth-switch">${signup ? 'Already have an account?' : 'New customer?'} <button type="button" data-mode="${signup ? 'login' : 'signup'}">${signup ? 'Sign in' : 'Create an account'}</button></p>
     ${helpHTML()}</div>`;
@@ -628,6 +629,20 @@ function renderAccount() {
     const input = b.previousElementSibling;
     input.type = input.type === 'password' ? 'text' : 'password';
   }));
+  $('#gLogin').onclick = async () => {
+    const say = msg => ($('#authError').textContent = msg);
+    if (!window.googleIdToken) return say('একটু পরে আবার চাপুন।');
+    try {
+      const token = await window.googleIdToken();
+      const { data, error } = await authCall('google', { token });
+      if (error) return say(error.message);
+      session.set(true);
+      user = data.user;
+      renderAccount();
+    } catch (e) {
+      if (e.code !== 'auth/popup-closed-by-user') say('Google লগইন হয়নি, আবার চেষ্টা করুন।');
+    }
+  };
   $$('[data-oauth]', page).forEach(b => (b.onclick = async () => {
     session.set(true);
     const { error } = await db.auth.signInWithOAuth({ provider: b.dataset.oauth, options: { redirectTo: `${location.origin}/account` } });

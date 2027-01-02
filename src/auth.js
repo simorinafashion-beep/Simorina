@@ -15,11 +15,57 @@ export async function customer(request, env) {
   return token ? one(env, `SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>datetime('now') AND u.is_admin=0`, await sha(token)) : null;
 }
 
+const PROJECT = 'simorina-6694f';
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+// Firebase ID token-এর সই ও দাবি যাচাই; ভুল হলে null
+async function verifyGoogle(token) {
+  try {
+    const [h, p, s] = String(token).split('.');
+    const head = JSON.parse(new TextDecoder().decode(unb64(h)));
+    const c = JSON.parse(new TextDecoder().decode(unb64(p)));
+    const now = Date.now() / 1000;
+    if (head.alg !== 'RS256' || c.aud !== PROJECT || c.iss !== 'https://securetoken.google.com/' + PROJECT || !(c.exp > now) || !(c.iat <= now + 60) || !c.sub) return null;
+    if (!c.email || c.email_verified !== true || c.firebase?.sign_in_provider !== 'google.com') return null;
+    const { keys } = await (await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com', { cf: { cacheTtl: 3600 } })).json();
+    const jwk = keys.find(k => k.kid === head.kid);
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, unb64(s), new TextEncoder().encode(h + '.' + p)) ? c : null;
+  } catch { return null; }
+}
+
+async function googleLogin(env, token) {
+  const c = await verifyGoogle(token);
+  if (!c) return fail('Google লগইন যাচাই হয়নি', 401);
+  const email = c.email.toLowerCase();
+  await run(env, 'CREATE TABLE IF NOT EXISTS google_users (sub TEXT PRIMARY KEY, user_id TEXT NOT NULL)');
+  let user = await one(env, 'SELECT u.* FROM google_users g JOIN users u ON u.id=g.user_id WHERE g.sub=?', c.sub);
+  if (!user) {
+    user = await one(env, 'SELECT * FROM users WHERE email=?', email);
+    if (user?.is_admin) return fail('অ্যাডমিন অ্যাকাউন্টে Google লগইন চলবে না', 403);
+    if (user) {
+      // ইমেইল যাচাই ছাড়া কেউ আগে খুলে রাখতে পারে, তাই পুরোনো পাসওয়ার্ড ও সেশন বাতিল
+      await run(env, 'UPDATE users SET password_hash=? WHERE id=?', await hash(random()), user.id);
+      await run(env, 'DELETE FROM sessions WHERE user_id=?', user.id);
+    } else {
+      user = await one(env, 'INSERT INTO users (email,password_hash,full_name) VALUES (?,?,?) RETURNING *', email, await hash(random()), String(c.name || '').slice(0, 80));
+    }
+    await run(env, 'INSERT OR REPLACE INTO google_users (sub,user_id) VALUES (?,?)', c.sub, user.id);
+  }
+  if (user.is_admin) return fail('forbidden', 403);
+  const fresh = random();
+  await run(env, `INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,datetime('now','+30 days'))`, await sha(fresh), user.id);
+  return json({ user: shape(user) }, 200, cookie(fresh, 2592000));
+}
+
 export async function auth(request, env, url, ctx) {
   const path = url.pathname.slice('/api/auth/'.length), method = request.method;
   if (method !== 'GET' && request.headers.get('Origin') !== url.origin) return fail('forbidden', 403);
   const b = method === 'POST' ? await request.json().catch(() => ({})) : {};
   const token = tokenOf(request);
+
+  if (path === 'google' && method === 'POST') return googleLogin(env, b.token);
 
   if (path === 'signup' || path === 'login') {
     if (ctx) ctx.waitUntil(cleanupAuthTables(env));
