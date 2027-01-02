@@ -170,6 +170,12 @@ export async function admin(request, env, url, ctx) {
 
   const [kind, id] = path.split('/');
   if (kind === 'me') return json({ user: me });
+  if (kind === 'users') {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS google_users (sub TEXT PRIMARY KEY, user_id TEXT NOT NULL)').run();
+    const { results } = await env.DB.prepare(`SELECT id, email, full_name, phone, created_at, EXISTS(SELECT 1 FROM google_users g WHERE g.user_id=users.id) AS google
+      FROM users WHERE is_admin=0 ORDER BY created_at DESC`).all();
+    return json({ users: results });
+  }
   if (kind === 'registered') {
     const { results } = await env.DB.prepare('SELECT email FROM users WHERE is_admin=0').all();
     return json({ phones: results.map(u => u.email.split('@')[0]).filter(p => /^01\d{9}$/.test(p)) });

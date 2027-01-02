@@ -24,6 +24,7 @@
       <a href="#" data-page="products"><span class="icon">📦</span><span>প্রোডাক্ট</span></a>
       <a href="#" data-page="orders"><span class="icon">🛒</span><span>অর্ডার</span></a>
       <a href="#" data-page="customers"><span class="icon">👤</span><span>কাস্টমার</span></a>
+      <a href="#" data-page="users"><span class="icon">👥</span><span>ইউজার</span></a>
       <a href="#" data-page="banners"><span class="icon">🖼️</span><span>ব্যানার</span></a>
       <a href="#" data-page="coupons"><span class="icon">🎟️</span><span>কুপন</span></a>
       <a href="#" data-page="blogs"><span class="icon">📝</span><span>ব্লগ</span></a>
@@ -164,6 +165,16 @@
       <div class="card"><div class="table-wrap"><table>
         <thead><tr><th>নাম</th><th>ফোন</th><th>অর্ডার</th><th>মোট কেনা</th><th>বাতিল/রিটার্ন</th><th>শেষ অর্ডার</th><th>হিস্ট্রি</th></tr></thead>
         <tbody id="customersBody"></tbody></table></div></div>
+    </section>
+
+    <section class="page" id="page-users">
+      <h2>ইউজার ম্যানেজমেন্ট</h2>
+      <div class="export-bar"><input type="search" id="userSearch" placeholder="নাম, ইমেইল বা ফোন..."><select id="userProvider"><option value="">সব ধরন</option><option>Google</option><option>ফোন</option><option>ইমেইল</option></select><button type="button" class="btn btn-sm btn-outline" id="userReload">🔄 রিফ্রেশ</button><button type="button" class="btn btn-sm btn-outline" id="userCsv">📥 CSV</button></div>
+      <p id="userStats"></p>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>নাম</th><th>ইমেইল / ফোন</th><th>ধরন</th><th>তৈরির তারিখ</th></tr></thead>
+        <tbody id="usersBody"></tbody></table></div></div>
+      <div class="export-bar"><button type="button" class="btn btn-sm btn-outline" id="userPrev">পূর্ববর্তী</button><span id="userPageInfo"></span><button type="button" class="btn btn-sm btn-outline" id="userNext">পরবর্তী</button></div>
     </section>
 
     <section class="page" id="page-banners">

@@ -135,6 +135,49 @@ async function resolveImage(urlInput, fileInput, bucket){
   return (urlInput||'').trim() || null;
 }
 
+// ================== ইউজার ==================
+let userList = [], userPage = 0;
+const isPhoneLogin = u => /^01\d{9}@phone\./.test(u.email);
+const userRow = u => ({
+  name: u.full_name || '—',
+  contact: isPhoneLogin(u) ? u.email.split('@')[0] : u.email,
+  type: u.google ? 'Google' : isPhoneLogin(u) ? 'ফোন' : 'ইমেইল',
+  date: new Date(u.created_at).toLocaleDateString('bn-BD')
+});
+function filteredUsers(){
+  const q = $('#userSearch').value.trim().toLowerCase(), t = $('#userProvider').value;
+  return userList.map(userRow).filter(u => (!t || u.type === t) && (!q || `${u.name} ${u.contact}`.toLowerCase().includes(q)));
+}
+function renderUsers(){
+  const list = filteredUsers(), pages = Math.max(1, Math.ceil(list.length / 20));
+  userPage = Math.min(userPage, pages - 1);
+  const all = userList.map(userRow), count = t => all.filter(u => u.type === t).length;
+  $('#userStats').textContent = `মোট ${all.length} · Google ${count('Google')} · ফোন ${count('ফোন')} · ইমেইল ${count('ইমেইল')}`;
+  $('#usersBody').innerHTML = list.slice(userPage * 20, userPage * 20 + 20).map(u => `<tr><td><strong>${esc(u.name)}</strong></td><td>${esc(u.contact)}</td><td><span class="badge badge-green">${u.type}</span></td><td>${u.date}</td></tr>`).join('') || '<tr><td colspan="4">কোনো ইউজার পাওয়া যায়নি</td></tr>';
+  $('#userPageInfo').textContent = `${userPage + 1} / ${pages}`;
+  $('#userPrev').disabled = !userPage;
+  $('#userNext').disabled = userPage >= pages - 1;
+}
+async function loadUsers(){
+  const r = await fetch('/api/admin/users').catch(() => null);
+  if (!r?.ok) { $('#usersBody').innerHTML = '<tr><td colspan="4">ডেটা আনা যায়নি</td></tr>'; return; }
+  userList = (await r.json()).users;
+  renderUsers();
+}
+$('#userSearch').oninput = $('#userProvider').onchange = () => { userPage = 0; renderUsers(); };
+$('#userReload').onclick = loadUsers;
+$('#userPrev').onclick = () => { userPage--; renderUsers(); };
+$('#userNext').onclick = () => { userPage++; renderUsers(); };
+$('#userCsv').onclick = () => {
+  // = + - @ দিয়ে শুরু হলে Excel ফর্মুলা ধরে, তাই আগে ' বসে
+  const cell = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+  const rows = [['Name','Contact','Type','Created'], ...filteredUsers().map(u => [u.name, u.contact, u.type, u.date])];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\n')], { type: 'text/csv' }));
+  a.download = 'simorina-users.csv';
+  a.click();
+};
+
 // ================== নেভিগেশন ==================
 $$('#mainNav a').forEach(link => {
   link.addEventListener('click', e => {
@@ -145,7 +188,7 @@ $$('#mainNav a').forEach(link => {
     $$('.page').forEach(p => p.classList.remove('active'));
     $(`#page-${page}`).classList.add('active');
     ({dashboard:renderDashboard, products:renderProducts, orders:renderOrders,
-      banners:renderBanners, coupons:loadCoupons, blogs:renderBlogs, reviews:loadReviews, customers:renderCustomers, logs:loadLogs}[page] || (()=>{}))();
+      banners:renderBanners, coupons:loadCoupons, blogs:renderBlogs, reviews:loadReviews, customers:renderCustomers, users:loadUsers, logs:loadLogs}[page] || (()=>{}))();
   });
 });
 
