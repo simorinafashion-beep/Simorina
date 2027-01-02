@@ -295,6 +295,12 @@ async function query(env, q, me) {
   if (!q || !Object.hasOwn(TABLES, q.table) || (q.table === 'activity_logs' && q.action !== 'select')) return fail('not allowed', 403);
   const filters = Array.isArray(q.filters) ? q.filters : [];
   const orders = Array.isArray(q.order) ? q.order : [];
+  if (q.table === 'activity_logs') {
+    // সেটিংসে দিন ঠিক করা থাকলে তার চেয়ে পুরোনো লগ মুছে ফেলা হয় (0 = মোছা হয় না)
+    const row = await one(env, 'SELECT data FROM site_settings WHERE id=1');
+    const days = Math.floor(Number(safeJsonParse(row?.data, {})?.settings?.logDays) || 0);
+    if (days > 0) await run(env, `DELETE FROM activity_logs WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now', ?)`, `-${days} days`);
+  }
   const cols = (await all(env, `PRAGMA table_info(${q.table})`)).map(c => c.name);
   const col = c => { if (!cols.includes(c)) throw new Error('unknown column ' + c); return c; };
   try {

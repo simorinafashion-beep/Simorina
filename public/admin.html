@@ -241,7 +241,7 @@
       <div class="export-bar"><button type="button" class="btn btn-sm btn-primary" data-export="logs:print">🖨️ Print All Logs</button><button type="button" class="btn btn-sm btn-outline" data-export="logs:csv">📄 CSV</button><button type="button" class="btn btn-sm btn-outline" data-export="logs:excel">📊 Excel</button><button type="button" class="btn btn-sm btn-outline" data-export="logs:json">📋 JSON</button><button type="button" class="btn btn-sm btn-outline" data-export="logs:pdf">📕 PDF</button><button type="button" class="btn btn-sm btn-outline" data-export="logs:xml">🧩 XML</button><button type="button" class="btn btn-sm btn-outline" data-export="logs:ndjson">🧾 NDJSON</button></div>
       <div class="card"><div class="table-wrap"><table>
         <thead><tr><th>সময়</th><th>কে</th><th>কাজ</th><th>কোথায়</th><th>কোনটি</th></tr></thead>
-        <tbody id="logsBody"></tbody></table></div></div>
+        <tbody id="logsBody"></tbody></table></div><div id="logsPagination"></div></div>
     </section>
 
     <section class="page" id="page-settings">
@@ -253,6 +253,7 @@
           <div class="form-group"><label>ডেলিভারি চার্জ — ঢাকার বাইরে (৳)</label><input id="setOut" type="number" min="0"></div>
         </div>
         <div class="form-group"><label>লো স্টক সতর্কতা (এই সংখ্যা বা কম হলে)</label><input id="setLow" type="number" min="0"></div>
+        <div class="form-group"><label>অ্যাক্টিভিটি লগ কত দিন থাকবে (0 = সব থাকবে)</label><input id="setLogDays" type="number" min="0" max="3650" step="1"></div>
         <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px">ডেলিভারি চার্জ দোকানেও সাথে সাথে কার্যকর হবে।</p>
         <button class="btn btn-primary">সংরক্ষণ</button></form></div>
       <div class="card"><h2 style="font-size:1rem;margin-bottom:10px;color:var(--ink)">💾 ব্যাকআপ</h2><button class="btn btn-outline" id="btnBackup">সব ডাটা ডাউনলোড (JSON)</button></div>

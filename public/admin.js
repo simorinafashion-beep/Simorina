@@ -305,6 +305,8 @@ function renderPagination(containerId, page, total, rowsPerPage){
       if (!target || target < 1 || target > totalPages || target === page) return;
       if (containerId === 'productsPagination') {
         productPage = target; renderProducts();
+      } else if (containerId === 'logsPagination') {
+        logPage = target; renderLogs();
       } else {
         orderPage = target; renderOrders();
       }
@@ -675,7 +677,7 @@ const DATASETS = {
     return { title:'ইউজার রিপোর্ট', one:'user', records, partial:records.length < userList.length,
       heads:['নাম','ইমেইল/ফোন','ধরন','তৈরির তারিখ'], rows:records.map(u => [u.name, u.contact, u.type, u.date]) };
   },
-  logs: () => ({ title:'অ্যাক্টিভিটি লগ (সর্বশেষ ২০০)', one:'log', records:logs,
+  logs: () => ({ title:'অ্যাক্টিভিটি লগ (সর্বশেষ ২০০০)', one:'log', records:logs,
     heads:['সময়','কে','কাজ','কোথায়','কোনটি'],
     rows:logs.map(l => [when(l.created_at), l.actor||'', l.action||'', l.table_name||'', l.item||'']) })
 };
@@ -1312,13 +1314,15 @@ async function loadSettings(){
   if (error) toast('সেটিংস লোড হয়নি: ' + error.message, 'error');
   siteData = data?.data || {};
   const s = siteData.settings || {};
-  cfg = { phone:s.phone || SITE_PHONE, in:s.feeInside ?? 80, out:s.feeOutside ?? 150, low:s.low ?? 5 };
+  cfg = { phone:s.phone || SITE_PHONE, in:s.feeInside ?? 80, out:s.feeOutside ?? 150, low:s.low ?? 5, logDays:s.logDays ?? 0 };
+  $('#setLogDays').value = cfg.logDays;
   $('#setPhone').value = cfg.phone; $('#setIn').value = cfg.in; $('#setOut').value = cfg.out; $('#setLow').value = cfg.low;
 }
 $('#settingsForm').onsubmit = async e => {
   e.preventDefault();
   const fee = (v, d) => v === '' ? d : Math.max(0, Math.round(Number(v)));
-  const settings = { ...(siteData.settings || {}), phone:$('#setPhone').value.trim(), feeInside:fee($('#setIn').value, 80), feeOutside:fee($('#setOut').value, 150), low:fee($('#setLow').value, 5) };
+  const settings = { ...(siteData.settings || {}), phone:$('#setPhone').value.trim(), feeInside:fee($('#setIn').value, 80), feeOutside:fee($('#setOut').value, 150), low:fee($('#setLow').value, 5), logDays:Math.min(3650, fee($('#setLogDays').value, 0)) };
+  if (settings.logDays && settings.logDays !== cfg.logDays && !confirm(`${settings.logDays} দিনের পুরোনো লগ স্থায়ীভাবে মুছে যাবে। চালিয়ে যাবেন?`)) return;
   const next = { ...siteData, settings };
   const { error } = await sb.from('site_settings').upsert({ id:1, data:next });
   if (error) return toast('সেভ হয়নি: ' + error.message, 'error');
@@ -1326,7 +1330,7 @@ $('#settingsForm').onsubmit = async e => {
 };
 
 // ================== রিভিউ ==================
-let reviews = [], reviewFilter = 'pending', logs = [];
+let reviews = [], reviewFilter = 'pending', logs = [], logPage = 1;
 const RV = { pending:['অপেক্ষমাণ','badge-yellow'], approved:['অনুমোদিত','badge-green'] };
 const emptyRow = (n,t) => `<tr><td colspan="${n}" style="text-align:center;padding:26px;color:var(--muted)">${t}</td></tr>`;
 async function loadReviews(){
@@ -1361,7 +1365,7 @@ window.deleteReview = async id => {
 
 // ================== অ্যাক্টিভিটি লগ ==================
 async function loadLogs(){
-  const { data, error } = await sb.from('activity_logs').select('*').order('created_at', { ascending:false }).limit(200);
+  const { data, error } = await sb.from('activity_logs').select('*').order('created_at', { ascending:false }).limit(2000);
   if (error) toast('লোড হয়নি (activity_logs): ' + error.message, 'error');
   logs = error ? [] : (data || []); renderLogs();
 }
@@ -1369,11 +1373,14 @@ function renderLogs(){
   const q = $('#logSearch').value.trim().toLowerCase();
   const what = { INSERT:'➕ যোগ', UPDATE:'✏️ পরিবর্তন', UPSERT:'💾 সেভ', DELETE:'🗑️ ডিলিট' };
   const where = { products:'প্রোডাক্ট', orders:'অর্ডার', hero_banners:'ব্যানার', coupons:'কুপন', blog_posts:'ব্লগ', reviews:'রিভিউ', product_private:'ক্রয় মূল্য/স্টক', site_settings:'সেটিংস', order_meta:'অর্ডার নোট', order_returns:'রিটার্ন' };
-  $('#logsBody').innerHTML = logs.filter(l => !q || `${l.actor} ${l.item}`.toLowerCase().includes(q))
+  const list = logs.filter(l => !q || `${l.actor} ${l.item}`.toLowerCase().includes(q));
+  logPage = Math.min(logPage, Math.max(1, Math.ceil(list.length / 20)));
+  renderPagination('logsPagination', logPage, list.length, 20);
+  $('#logsBody').innerHTML = list.slice((logPage - 1) * 20, logPage * 20)
     .map(l => `<tr><td>${new Date(l.created_at).toLocaleString('bn-BD')}</td><td>${esc(l.actor)}</td><td>${what[l.action]||esc(l.action)}</td><td>${where[l.table_name]||esc(l.table_name)}</td><td>${esc(l.item)}</td></tr>`).join('')
     || emptyRow(5,'কোনো রেকর্ড নেই');
 }
-$('#logSearch').addEventListener('input', renderLogs);
+$('#logSearch').addEventListener('input', () => { logPage = 1; renderLogs(); });
 
 // ================== ব্যবসার হিসাব ==================
 let privates = [], returns = [], seen = new Set();
