@@ -1,4 +1,4 @@
-// পুরোনো অ্যাডমিন প্যানেলের জন্য: Supabase-এর বদলে Cloudflare (D1 + R2)
+// অ্যাডমিন প্যানেলের জন্য Cloudflare (D1 + R2) ক্লায়েন্ট অ্যাডাপ্টার
 (() => {
   const call = async (path, body, type = 'application/json') => {
     try {
@@ -26,7 +26,7 @@
   };
   const uploaded = {};
   const session = async () => (await call('me')).data?.user || null;
-  window.supabase = { createClient: () => ({
+  window.cfDb = { createClient: () => ({
     from,
     rpc: async () => ({ data: !!(await session()), error: null }),
     auth: {

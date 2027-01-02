@@ -10,11 +10,7 @@ const CONFIG = {
   instagram: '',
   tiktok: '',                         // লিংক দিলে ফুটারে আইকন দেখাবে
   youtube: '',
-  messenger: '',                      // যেমন https://m.me/আপনার-পেজ — খালি থাকলে নীল বাটন facebook লিংকে যাবে
-  // Supabase → Project Settings → API থেকে। খালি থাকলে নিচের ডেমো প্রোডাক্ট দেখাবে।
-  // এখানে শুধু "anon / publishable" key দিন, কখনো service_role / secret key নয়।
-  supabaseUrl: '',
-  supabaseAnonKey: ''
+  messenger: ''                       // যেমন https://m.me/আপনার-পেজ — খালি থাকলে নীল বাটন facebook লিংকে যাবে
 };
 
 const DELIVERY = { inside: { label: 'ঢাকার ভেতরে', fee: 80 }, outside: { label: 'ঢাকার বাইরে', fee: 150 } };
@@ -76,18 +72,6 @@ const getJSON = async path => {
   if (!res.ok) throw new Error(`${path} ${res.status}`);
   return res.json();
 };
-
-/* ---------- Supabase (CDN থেকে, কোনো build লাগে না) ---------- */
-function loadSupabase() {
-  if (!CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey) return Promise.resolve(null);
-  return new Promise(resolve => {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-    s.onload = () => resolve(window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, { auth: { flowType: 'pkce' } }));
-    s.onerror = () => resolve(null);
-    document.head.append(s);
-  });
-}
 
 /* কাস্টমার অ্যাকাউন্ট: Cloudflare ব্যাকএন্ড */
 const authCall = async (path, body) => {
@@ -337,7 +321,7 @@ const MAX_SLIDES = 5, SLIDE_MS = 4000;
 const HERO_CACHE = 'simorinaHero';
 let heroTimer;
 
-/* Supabase লাইব্রেরির অপেক্ষা না করে সরাসরি REST API থেকে ব্যানার */
+/* সরাসরি REST API থেকে ব্যানার */
 async function fetchHero() {
   try { return (await getJSON('/api/banners')).slice(0, MAX_SLIDES); }
   catch (e) { console.error(e); return null; }
@@ -545,8 +529,7 @@ document.addEventListener('click', e => {
 });
 
 /* ---------- customer account ---------- */
-let user = null, providers = {}, authMode = 'login', recovering = false;
-const PROVIDERS = { google: 'Google', facebook: 'Facebook' };
+let user = null, authMode = 'login', recovering = false;
 
 async function startAccount() {
   if (!db?.auth?.onAuthStateChange) return;
@@ -564,11 +547,6 @@ async function startAccount() {
     if (session.expired()) await db.auth.signOut({ scope: 'local' });
     user = (await db.auth.getSession()).data.session?.user || null;
   } catch (e) { console.error(e); }
-  // Google/Facebook বাটন শুধু Supabase কনফিগার করা থাকলেই চেক করে (খালি থাকলে অযথা 404 এড়ায়)
-  if (CONFIG.supabaseUrl && CONFIG.supabaseAnonKey) {
-    fetch(`${CONFIG.supabaseUrl}/auth/v1/settings?apikey=${CONFIG.supabaseAnonKey}`, { signal: AbortSignal.timeout(6000) })
-      .then(r => r.json()).then(s => { providers = s.external || {}; if (onAccountPath() && !user) renderAccount(); }).catch(() => {});
-  }
 }
 
 /* মোবাইল নম্বরের অ্যাকাউন্ট ভেতরে একটি ঠিকানা হিসেবে রাখা হয় (SMS লাগে না); ডোমেইনটি এই সাইটেরই, মেইল যায় না */
@@ -606,7 +584,6 @@ function renderAccount() {
   if (user) return renderProfile();
 
   const signup = authMode === 'signup';
-  const social = Object.entries(PROVIDERS).filter(([k]) => providers[k]);
   const eye = '<button type="button" class="eye" aria-label="পাসওয়ার্ড দেখান"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>';
   const pass = (name, label, extra = '') => `<div class="field"><div class="row"><label for="au-${name}">${label}</label>${extra}</div>
     <div class="pass"><input id="au-${name}" type="password" name="${name}" autocomplete="${signup ? 'new-password' : 'current-password'}">${eye}</div></div>`;
@@ -623,7 +600,6 @@ function renderAccount() {
     </form>
     <p class="or">অথবা</p>
     <button type="button" class="btn full social google" id="gLogin">Google দিয়ে চালিয়ে যান</button>
-    ${social.map(([k, v]) => `<button class="btn full social ${k}" data-oauth="${k}">${v} দিয়ে চালিয়ে যান</button>`).join('')}
     <p class="auth-switch">${signup ? 'Already have an account?' : 'New customer?'} <button type="button" data-mode="${signup ? 'login' : 'signup'}">${signup ? 'Sign in' : 'Create an account'}</button></p>
     ${helpHTML()}</div>`;
 
@@ -646,11 +622,6 @@ function renderAccount() {
       if (e.code !== 'auth/popup-closed-by-user') say('Google লগইন হয়নি, আবার চেষ্টা করুন।');
     }
   };
-  $$('[data-oauth]', page).forEach(b => (b.onclick = async () => {
-    session.set(true);
-    const { error } = await db.auth.signInWithOAuth({ provider: b.dataset.oauth, options: { redirectTo: `${location.origin}/account` } });
-    if (error) $('#authError').textContent = authMessage(error);
-  }));
   const f = $('#authForm'), say = msg => ($('#authError').textContent = msg);
   const values = () => Object.fromEntries(new FormData(f));
   f.onsubmit = async e => {

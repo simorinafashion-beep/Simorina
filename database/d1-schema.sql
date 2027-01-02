@@ -1,6 +1,5 @@
--- SIMORINA FASHION — Cloudflare D1 (SQLite) রেফারেন্স স্কিমা
--- (database/1-schema.sql ও 4-stock-and-order-limit.sql পুরোনো PostgreSQL/Supabase-এর জন্য ছিল;
--- Cloudflare D1-এ স্টক ও কুপন রিফান্ড এখন src/stock.js হ্যান্ডেল করে।)
+-- SIMORINA FASHION — Cloudflare D1 (SQLite) ডাটাবেস স্কিমা
+-- (স্টক ও কুপন রিফান্ড src/stock.js হ্যান্ডেল করে।)
 
 CREATE TABLE IF NOT EXISTS products (
   id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),

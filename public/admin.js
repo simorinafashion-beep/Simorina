@@ -16,7 +16,7 @@ document.querySelectorAll('.theme-switcher button').forEach(b =>
 applyTheme(localStorage.getItem('simorina-theme') || 'blush');
 
 // ================== কনফিগ (cf-db.js Cloudflare D1/R2 ব্যাকএন্ড ব্যবহার করে) ==================
-const sb = supabase.createClient(location.origin, 'cf');
+const sb = cfDb.createClient(location.origin, 'cf');
 const SITE_PHONE = '01922261868';
 
 // ================== স্টেট ==================
@@ -124,9 +124,7 @@ async function removeFiles(urls){
   for (const url of urls) {
     if (!url || used.has(url)) continue;
     const cf = /\/media\/([^?#]+)/.exec(url);
-    if (cf) { keys.push(cf[1]); continue; }
-    const m = /\/object\/public\/(product-images|hero-banners)\/(.+)$/.exec(url);
-    if (m) await sb.storage.from(m[1]).remove([m[2]]);
+    if (cf) keys.push(cf[1]);
   }
   if (keys.length) await sb.storage.from('media').remove(keys);
 }
