@@ -356,6 +356,7 @@ async function loadFees() {
     ['delivery', 'faq'].forEach(k => (POLICIES[k][1] = POLICIES[k][1].replace('৳' + bn(old), '৳' + bn(fee))));
     DELIVERY[area].fee = fee;
   });
+  if ($('#totals')) $('#totals').innerHTML = totalsHTML();
 }
 
 async function loadHero() {
@@ -897,7 +898,10 @@ function openProduct(id) {
 
   if (both) {
     $('[data-size="Unstitched"]', page).hidden = true;
-    if (ready_sizes.length === 1) { sel.size = ready_sizes[0]; $('[data-size]', page).classList.add('on'); }
+    if (ready_sizes.length === 1) {
+      sel.size = ready_sizes[0];
+      $$('[data-size]', page).find(x => x.dataset.size === ready_sizes[0])?.classList.add('on');
+    }
     $('#sizeName').textContent = sel.size;
   }
 

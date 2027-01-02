@@ -74,7 +74,7 @@
         <div class="card"><h2>🧵 ক্যাটাগরি অনুযায়ী প্রোডাক্ট</h2><div id="dCat"></div></div>
         <div class="card"><h2>📦 স্টকের অবস্থা</h2><div id="dStock"></div></div>
       </div>
-      <div class="dash-grid">
+      <div class="dash-grid dash-grid-4">
         <div class="card"><h2>📋 অর্ডারের অবস্থা</h2><div id="dStatus"></div></div>
         <div class="card"><h2>🔥 বেশি বিক্রি</h2><div id="dTop"></div></div>
         <div class="card"><h2>⚠️ স্টক শেষ</h2><div id="dOut"></div></div>
@@ -122,7 +122,7 @@
         <div class="table-wrap">
           <table>
             <thead><tr><th>ছবি</th><th>নাম</th><th>দাম</th><th>জেন্ডার</th><th>স্টিচিং</th><th>SKU</th><th>কালার</th><th>স্টক</th><th>অ্যাকশন</th></tr></thead>
-            <tbody id="productsBody"><tr><td colspan="8" style="text-align:center;color:#8a7a7e;padding:26px">লোড হচ্ছে...</td></tr></tbody>
+            <tbody id="productsBody"><tr><td colspan="9" style="text-align:center;color:#8a7a7e;padding:26px">লোড হচ্ছে...</td></tr></tbody>
           </table>
         </div>
         <div id="productsPagination" class="pagination"></div>
@@ -221,7 +221,7 @@
         <div class="table-wrap">
           <table>
             <thead><tr><th>ছবি</th><th>টাইটেল</th><th>স্ট্যাটাস</th><th>তারিখ</th><th>অ্যাকশন</th></tr></thead>
-            <tbody id="blogsBody"><tr><td colspan="7" style="text-align:center;color:#8a7a7e;padding:26px">লোড হচ্ছে...</td></tr></tbody>
+            <tbody id="blogsBody"><tr><td colspan="5" style="text-align:center;color:#8a7a7e;padding:26px">লোড হচ্ছে...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -394,7 +394,7 @@
       <div class="form-group">
         <label>ছবি (URL অথবা ফাইল) *</label>
         <input id="bImageUrl" placeholder="https://...">
-        <input id="bImageFile" type="file" accept="image/*" style="margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:10px">
+        <input id="bImageFile" type="file" accept="image/jpeg,image/png,image/webp" style="margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:10px">
         <img id="bPreview" class="banner-preview" style="display:none;margin-top:10px">
       </div>
       <div class="form-row"><div class="form-group"><label>বাটনের লেখা</label><input id="bCta" maxlength="60" value="Shop Now"></div>
@@ -452,7 +452,7 @@
       <div class="form-group">
         <label>ফিচার ইমেজ</label>
         <input id="blImageUrl" placeholder="https://...">
-        <input id="blImageFile" type="file" accept="image/*" style="margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:10px">
+        <input id="blImageFile" type="file" accept="image/jpeg,image/png,image/webp" style="margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:10px">
       </div>
       <div class="form-row">
         <div class="form-group"><label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:24px">

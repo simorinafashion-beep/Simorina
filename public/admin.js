@@ -340,7 +340,7 @@ function renderProducts(){
   $('#productCountLabel').textContent = `মোট ${total} টি প্রোডাক্ট`;
   const tbody = $('#productsBody');
   if (!pageItems.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#8a7a7e;padding:26px">কোনো প্রোডাক্ট নেই</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#8a7a7e;padding:26px">কোনো প্রোডাক্ট নেই</td></tr>';
   } else {
     tbody.innerHTML = pageItems.map(p => {
       const img = (p.images && p.images[0]) ? p.images[0] : '';
