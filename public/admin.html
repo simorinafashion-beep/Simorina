@@ -252,10 +252,16 @@
           <div class="form-group"><label>ডেলিভারি চার্জ — ঢাকার ভেতরে (৳)</label><input id="setIn" type="number" min="0"></div>
           <div class="form-group"><label>ডেলিভারি চার্জ — ঢাকার বাইরে (৳)</label><input id="setOut" type="number" min="0"></div>
         </div>
+        <div class="form-group"><label>ফ্রি ডেলিভারি — কত টাকা বা বেশি কিনলে (0 = বন্ধ)</label><input id="setFree" type="number" min="0"></div>
         <div class="form-group"><label>লো স্টক সতর্কতা (এই সংখ্যা বা কম হলে)</label><input id="setLow" type="number" min="0"></div>
         <div class="form-group"><label>অ্যাক্টিভিটি লগ কত দিন থাকবে (0 = সব থাকবে)</label><input id="setLogDays" type="number" min="0" max="3650" step="1"></div>
         <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px">ডেলিভারি চার্জ দোকানেও সাথে সাথে কার্যকর হবে।</p>
         <button class="btn btn-primary">সংরক্ষণ</button></form></div>
+      <div class="card"><h2 style="font-size:1rem;margin-bottom:10px;color:var(--ink)">🔑 অ্যাডমিন পাসওয়ার্ড বদল</h2><form id="adminPassForm">
+        <div class="form-group"><label>বর্তমান পাসওয়ার্ড</label><input id="apCurrent" type="password" autocomplete="current-password" required></div>
+        <div class="form-row"><div class="form-group"><label>নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)</label><input id="apNew" type="password" minlength="10" maxlength="200" autocomplete="new-password" required></div>
+        <div class="form-group"><label>আবার লিখুন</label><input id="apAgain" type="password" minlength="10" maxlength="200" autocomplete="new-password" required></div></div>
+        <button class="btn btn-primary">পাসওয়ার্ড বদলান</button></form></div>
       <div class="card"><h2 style="font-size:1rem;margin-bottom:10px;color:var(--ink)">💾 ব্যাকআপ</h2><button class="btn btn-outline" id="btnBackup">সব ডাটা ডাউনলোড (JSON)</button></div>
     </section>
 

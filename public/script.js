@@ -345,9 +345,11 @@ async function fetchHero() {
 
 /* আগের বারের ব্যানার সাথে সাথে দেখায়, বদলে থাকলে পরে নতুনটা বসায় */
 /* অ্যাডমিন প্যানেলে ঠিক করা ডেলিভারি চার্জ */
+let freeOver = 0;
 async function loadFees() {
   const s = (await getJSON('/api/settings').catch(() => ({}))).settings || {};
   const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  freeOver = Number(s.freeOver) > 0 ? Number(s.freeOver) : 0;
   [['inside', 'feeInside'], ['outside', 'feeOutside']].forEach(([area, key]) => {
     const fee = Number(s[key]), old = DELIVERY[area].fee;
     if (s[key] === undefined || !(fee >= 0) || fee === old) return;
@@ -1001,12 +1003,13 @@ async function applyCoupon() {
 function totals() {
   const subtotal = cart.reduce((n, i) => n + i.price * i.qty, 0);
   let fee = DELIVERY[form.area]?.fee;
+  if (freeOver && subtotal >= freeOver && fee !== undefined) fee = 0;
   const discount = coupon && coupon.subtotal === subtotal ? coupon.discount : 0;
   return { subtotal, fee, discount, total: subtotal - discount + (fee || 0) };
 }
 function totalsHTML() {
   const t = totals();
-  return `<div class="row"><span>মোট</span><span>${tk(t.subtotal)}</span></div>
+  return `${freeOver ? `<p class="free-note">${t.subtotal >= freeOver ? '🎉 ডেলিভারি ফ্রি!' : `আর ${tk(freeOver - t.subtotal)} কিনলে ডেলিভারি ফ্রি`}</p>` : ''}<div class="row"><span>মোট</span><span>${tk(t.subtotal)}</span></div>
     ${t.discount ? `<div class="row"><span>কুপন ছাড় (${esc(coupon.code)})</span><span>−${tk(t.discount)}</span></div>` : ''}
     <div class="row"><span>ডেলিভারি চার্জ</span><span>${t.fee === undefined ? 'এলাকা বেছে নিন' : feeText(t.fee)}</span></div>
     <div class="row grand"><span>সর্বমোট</span><span>${tk(t.total)}</span></div>`;

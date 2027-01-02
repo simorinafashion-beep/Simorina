@@ -280,7 +280,8 @@ a.flink{text-decoration:none}
 .account-page .panel{max-width:460px;margin:0 auto 16px}
 .account-page .tabs{margin-bottom:10px}
 .btn.social{color:#fff;margin-bottom:8px;border-color:transparent}
-.btn.social.google{background:#db4437}
+.btn.social.google{background:#188038}
+.free-note{color:#188038;font-weight:600}
 .btn.social.facebook{background:#1877f2}
 .or{text-align:center;color:#777;margin:10px 0}
 .my-order{border-top:1px solid var(--line);padding:10px 0}

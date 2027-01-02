@@ -1314,14 +1314,23 @@ async function loadSettings(){
   if (error) toast('সেটিংস লোড হয়নি: ' + error.message, 'error');
   siteData = data?.data || {};
   const s = siteData.settings || {};
-  cfg = { phone:s.phone || SITE_PHONE, in:s.feeInside ?? 80, out:s.feeOutside ?? 150, low:s.low ?? 5, logDays:s.logDays ?? 0 };
+  cfg = { phone:s.phone || SITE_PHONE, in:s.feeInside ?? 80, out:s.feeOutside ?? 150, low:s.low ?? 5, logDays:s.logDays ?? 0, free:s.freeOver ?? 0 };
+  $('#setFree').value = cfg.free;
   $('#setLogDays').value = cfg.logDays;
   $('#setPhone').value = cfg.phone; $('#setIn').value = cfg.in; $('#setOut').value = cfg.out; $('#setLow').value = cfg.low;
 }
+$('#adminPassForm').onsubmit = async e => {
+  e.preventDefault();
+  if ($('#apNew').value !== $('#apAgain').value) return toast('নতুন পাসওয়ার্ড দুটি মিলছে না', 'error');
+  const r = await fetch('/api/admin/password', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ current:$('#apCurrent').value, password:$('#apNew').value }) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) return toast(data.error || 'বদলানো যায়নি', 'error');
+  e.target.reset(); toast('পাসওয়ার্ড বদলেছে!');
+};
 $('#settingsForm').onsubmit = async e => {
   e.preventDefault();
   const fee = (v, d) => v === '' ? d : Math.max(0, Math.round(Number(v)));
-  const settings = { ...(siteData.settings || {}), phone:$('#setPhone').value.trim(), feeInside:fee($('#setIn').value, 80), feeOutside:fee($('#setOut').value, 150), low:fee($('#setLow').value, 5), logDays:Math.min(3650, fee($('#setLogDays').value, 0)) };
+  const settings = { ...(siteData.settings || {}), phone:$('#setPhone').value.trim(), feeInside:fee($('#setIn').value, 80), feeOutside:fee($('#setOut').value, 150), low:fee($('#setLow').value, 5), freeOver:fee($('#setFree').value, 0), logDays:Math.min(3650, fee($('#setLogDays').value, 0)) };
   if (settings.logDays && settings.logDays !== cfg.logDays && !confirm(`${settings.logDays} দিনের পুরোনো লগ স্থায়ীভাবে মুছে যাবে। চালিয়ে যাবেন?`)) return;
   const next = { ...siteData, settings };
   const { error } = await sb.from('site_settings').upsert({ id:1, data:next });

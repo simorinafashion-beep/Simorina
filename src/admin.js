@@ -170,6 +170,21 @@ export async function admin(request, env, url, ctx) {
 
   const [kind, id] = path.split('/');
   if (kind === 'me') return json({ user: me });
+  if (kind === 'password' && method === 'POST') {
+    const b = await body(), current = String(b.current || ''), next = String(b.password || '');
+    if (next.length < 10 || next.length > 200) return fail('নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের দিন');
+    const { password_hash } = await one(env, 'SELECT password_hash FROM users WHERE id=?', me.id);
+    // ১৫ মিনিটে ৫ বারের বেশি ভুল হলে আটকে যায়
+    const key = 'pw:' + me.id;
+    if ((await one(env, `SELECT count(*) n FROM login_attempts WHERE ip=? AND at>datetime('now','-15 minutes')`, key)).n >= 5) return fail('অনেকবার ভুল হয়েছে, পরে চেষ্টা করুন', 429);
+    if (!(await safeEqual(await hash(current, password_hash.split(':')[0]), password_hash))) {
+      await run(env, 'INSERT INTO login_attempts (ip) VALUES (?)', key);
+      return fail('বর্তমান পাসওয়ার্ড ভুল', 403);
+    }
+    await run(env, 'UPDATE users SET password_hash=? WHERE id=?', await hash(next), me.id);
+    await run(env, 'DELETE FROM sessions WHERE user_id=? AND token_hash<>?', me.id, await sha(token));
+    return json({ ok: true });
+  }
   if (kind === 'users') {
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS google_users (sub TEXT PRIMARY KEY, user_id TEXT NOT NULL)').run();
     const { results } = await env.DB.prepare(`SELECT id, email, full_name, phone, created_at, EXISTS(SELECT 1 FROM google_users g WHERE g.user_id=users.id) AS google

@@ -62,7 +62,7 @@ async function placeOrder(request, env) {
   if (!stockCheck.ok) return fail('product unavailable');
 
   const s = (await settings(env)).settings || {};
-  const delivery = Number(b.delivery_area === 'inside' ? s.feeInside ?? 80 : s.feeOutside ?? 150);
+  const delivery = Number(s.freeOver) > 0 && subtotal >= Number(s.freeOver) ? 0 : Number(b.delivery_area === 'inside' ? s.feeInside ?? 80 : s.feeOutside ?? 150);
   const coupon = String(b.coupon_code || '').trim().toUpperCase() || null;
   let discount = 0;
   if (coupon) {
