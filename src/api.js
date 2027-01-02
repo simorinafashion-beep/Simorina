@@ -8,12 +8,16 @@ const fail = (error, status = 400) => json({ error }, status);
 const all = async (env, sql, ...args) => (await env.DB.prepare(sql).bind(...args).all()).results;
 const one = (env, sql, ...args) => env.DB.prepare(sql).bind(...args).first();
 
+const normalizeMediaUrl = u => (typeof u === 'string'
+  ? u.replace(/^https?:\/\/(?:www\.)?simorina\.com(\/media\/)/i, '$1')
+  : u);
+
 const product = p => ({
   ...p,
   categories: safeJsonParse(p.categories, []),
   colors: safeJsonParse(p.colors, []),
   sizes: p.stitching === 'both' ? [...new Set([...safeJsonParse(p.sizes, []), 'Unstitched'])] : safeJsonParse(p.sizes, []),
-  images: safeJsonParse(p.images, []),
+  images: safeJsonParse(p.images, []).map(normalizeMediaUrl),
   in_stock: !!p.in_stock
 });
 
@@ -98,13 +102,13 @@ export async function api(request, env, url, ctx) {
   if (url.pathname.startsWith('/api/auth/')) return auth(request, env, url, ctx);
   if (url.pathname.startsWith('/api/admin/')) return admin(request, env, url, ctx);
   if (route === 'GET /api/products') return json((await all(env, 'SELECT * FROM products ORDER BY created_at DESC')).map(product));
-  if (route === 'GET /api/banners') return json(await all(env, 'SELECT * FROM hero_banners WHERE is_active=1 ORDER BY sort_order, created_at DESC'));
+  if (route === 'GET /api/banners') return json((await all(env, 'SELECT * FROM hero_banners WHERE is_active=1 ORDER BY sort_order, created_at DESC')).map(b => ({ ...b, image_url: normalizeMediaUrl(b.image_url) })));
   if (route === 'GET /api/settings') return json(await settings(env));
   if (route === 'POST /api/coupon') {
     const b = await request.json().catch(() => ({}));
     return json({ discount: await discountFor(env, String(b?.code || '').trim().toUpperCase(), Number(b?.subtotal) || 0) });
   }
-  if (route === 'GET /api/blog') return json(await all(env, 'SELECT * FROM blog_posts WHERE is_published=1 ORDER BY created_at DESC LIMIT 50'));
+  if (route === 'GET /api/blog') return json((await all(env, 'SELECT * FROM blog_posts WHERE is_published=1 ORDER BY created_at DESC LIMIT 50')).map(b => ({ ...b, image_url: normalizeMediaUrl(b.image_url) })));
   if (route === 'GET /api/reviews') return json(await all(env, 'SELECT * FROM reviews WHERE is_approved=1 ORDER BY created_at DESC LIMIT 20'));
   if (route === 'POST /api/reviews') {
     const b = await request.json().catch(() => ({}));

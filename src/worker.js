@@ -11,6 +11,10 @@ const CATEGORY_TITLES = {
   kids: "Kids' Wear — SIMORINA FASHION"
 };
 
+const normalizeMediaUrl = u => (typeof u === 'string'
+  ? u.replace(/^https?:\/\/(?:www\.)?simorina\.com(\/media\/)/i, '$1')
+  : u);
+
 async function rows(db, table, id) {
   if (!['products', 'blog_posts', 'hero_banners'].includes(table)) return [];
   const where = [], args = [];
@@ -63,7 +67,7 @@ async function page(env, origin, type, id, categoryKey) {
       const version = String(image || '').split('/').pop().slice(0, 40);
       const meta = {
         'og:title': `${item.title} — SIMORINA FASHION`,
-        'og:description': (blog ? item.body : `৳${item.sale_price ?? item.price} · ${[item.fabric, item.work].filter(Boolean).join(' · ')}`).slice(0, 160),
+        'og:description': (blog ? item.body : [`৳${item.sale_price ?? item.price}`, item.fabric, item.work].filter(Boolean).join(' · ')).slice(0, 160),
         'og:url': `${origin}/${type}/${id}`,
         ...(image && { 'og:image': `${origin}/api/og?type=${type}&id=${encodeURIComponent(id)}&v=${encodeURIComponent(version)}` })
       };
@@ -87,10 +91,15 @@ async function ogImage(env, url) {
   } else {
     image = (await rows(env.DB, 'hero_banners'))[0]?.image_url;
   }
-  const target = new URL(image || 'assets/images/brand/logo.png', `${url.origin}/`);
-  const load = () => (target.origin === url.origin
-    ? (target.pathname.startsWith('/media/') ? media(env, target) : env.ASSETS.fetch(target))
-    : fetch(target, { signal: AbortSignal.timeout(6000) }));
+  const target = new URL(normalizeMediaUrl(image) || 'assets/images/brand/logo.png', `${url.origin}/`);
+  const sameSite = target.origin === url.origin
+    || target.hostname === `www.${url.hostname}`
+    || `www.${target.hostname}` === url.hostname;
+  const load = () => (sameSite && target.pathname.startsWith('/media/')
+    ? media(env, target)
+    : target.origin === url.origin
+      ? env.ASSETS.fetch(target)
+      : fetch(target, { signal: AbortSignal.timeout(6000) }));
   try {
     const got = await load();
     if (!got.ok) throw new Error(`image ${got.status}`);

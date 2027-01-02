@@ -281,7 +281,6 @@ a.flink{text-decoration:none}
 .account-page .tabs{margin-bottom:10px}
 .btn.social{color:#fff;margin-bottom:8px;border-color:transparent}
 .btn.social.google{background:#188038}
-.free-note{color:#188038;font-weight:600}
 .btn.social.facebook{background:#1877f2}
 .or{text-align:center;color:#777;margin:10px 0}
 .my-order{border-top:1px solid var(--line);padding:10px 0}
@@ -293,6 +292,7 @@ details.form summary{cursor:pointer;font-weight:600;padding:6px 0}
 
 
 .free-note{margin:0;color:var(--rose);font-weight:600;font-size:14px}
+.totals .free-note{color:#188038}
 .free-note:empty{display:none}
 .pager{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}
 .pager button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px}

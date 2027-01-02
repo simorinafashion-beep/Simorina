@@ -173,16 +173,19 @@ export async function admin(request, env, url, ctx) {
   if (kind === 'password' && method === 'POST') {
     const b = await body(), current = String(b.current || ''), next = String(b.password || '');
     if (next.length < 10 || next.length > 200) return fail('নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের দিন');
-    const { password_hash } = await one(env, 'SELECT password_hash FROM users WHERE id=?', me.id);
     // ১৫ মিনিটে ৫ বারের বেশি ভুল হলে আটকে যায়
     const key = 'pw:' + me.id;
     if ((await one(env, `SELECT count(*) n FROM login_attempts WHERE ip=? AND at>datetime('now','-15 minutes')`, key)).n >= 5) return fail('অনেকবার ভুল হয়েছে, পরে চেষ্টা করুন', 429);
-    if (!(await safeEqual(await hash(current, password_hash.split(':')[0]), password_hash))) {
+    const row = await one(env, 'SELECT password_hash FROM users WHERE id=?', me.id);
+    const salt = row?.password_hash?.split(':')[0];
+    if (!salt || !(await safeEqual(await hash(current, salt), row.password_hash))) {
       await run(env, 'INSERT INTO login_attempts (ip) VALUES (?)', key);
       return fail('বর্তমান পাসওয়ার্ড ভুল', 403);
     }
     await run(env, 'UPDATE users SET password_hash=? WHERE id=?', await hash(next), me.id);
     await run(env, 'DELETE FROM sessions WHERE user_id=? AND token_hash<>?', me.id, await sha(token));
+    await run(env, 'DELETE FROM login_attempts WHERE ip=?', key);
+    await run(env, 'INSERT INTO activity_logs (actor,action,table_name,item) VALUES (?,?,?,?)', me.email, 'UPDATE', 'users', 'admin password changed');
     return json({ ok: true });
   }
   if (kind === 'users') {
