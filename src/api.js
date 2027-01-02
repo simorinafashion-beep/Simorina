@@ -21,6 +21,17 @@ const product = p => ({
   in_stock: !!p.in_stock
 });
 
+// লগইন ছাড়া ট্র্যাকিং: কোড ও ফোন দুটোই মিলতে হবে; নাম-ঠিকানা ফেরত যায় না
+async function trackOrder(request, env) {
+  const key = 't:' + (request.headers.get('CF-Connecting-IP') || '');
+  if ((await one(env, `SELECT count(*) n FROM login_attempts WHERE ip=? AND at>datetime('now','-15 minutes')`, key)).n >= 20) return fail('অনেকবার চেষ্টা হয়েছে, ১৫ মিনিট পরে আসুন', 429);
+  await env.DB.prepare('INSERT INTO login_attempts (ip) VALUES (?)').bind(key).run();
+  const b = await request.json().catch(() => ({}));
+  const code = String(b.code || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/^ORD/, '');
+  const order = await one(env, `SELECT order_code,status,total,created_at FROM orders WHERE upper(order_code)=? AND phone=? ORDER BY created_at DESC LIMIT 1`, '#ORD-' + code, String(b.phone || ''));
+  return order ? json(order) : fail('এই কোড ও নম্বরে কোনো অর্ডার পাওয়া যায়নি', 404);
+}
+
 async function settings(env) {
   const row = await one(env, 'SELECT data FROM site_settings WHERE id=1');
   return row ? safeJsonParse(row.data, {}) : {};
@@ -120,6 +131,7 @@ export async function api(request, env, url, ctx) {
     return json({ ok: true }, 201);
   }
   if (route === 'POST /api/orders') return placeOrder(request, env);
+  if (route === 'POST /api/track') return trackOrder(request, env);
   return fail('not found', 404);
 }
 

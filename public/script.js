@@ -24,7 +24,7 @@ const POLICIES = {
   delivery: ['ডেলিভারি পলিসি', 'ঢাকার ভেতরে ডেলিভারি চার্জ ৳৮০, ঢাকার বাইরে ৳১৫০। সাধারণত ঢাকায় ১–৩ দিন এবং ঢাকার বাইরে ৩–৫ দিন সময় লাগে।'],
   about: ['About us', 'SIMORINA FASHION — ঢাকা থেকে লেডিস থ্রি-পিস। এমব্রয়ডারি, প্রিন্ট আর পার্টি ওয়্যার, সারা বাংলাদেশে ডেলিভারি।'],
   faq: ['FAQs', '<b>কীভাবে অর্ডার করব?</b><br>প্রোডাক্ট কার্টে যোগ করে নাম, ফোন ও ঠিকানা দিন, তারপর WhatsApp-এ মেসেজটি Send করুন।<br><br><b>ডেলিভারি চার্জ কত?</b><br>ঢাকার ভেতরে ৳৮০, বাইরে ৳১৫০।<br><br><b>কত দিনে পাব?</b><br>সাধারণত ঢাকায় ১–৩ দিন, ঢাকার বাইরে ৩–৫ দিন।<br><br><b>পেমেন্ট কীভাবে করব?</b><br>অনলাইন পেমেন্ট আপাতত বন্ধ। বিস্তারিত WhatsApp-এ জেনে নিন।'],
-  track: ['Track order', 'অর্ডারের অবস্থা জানতে আপনার অর্ডার আইডি (যেমন #ORD-AB12) WhatsApp-এ পাঠান।'],
+  track: ['Track order', 'অর্ডার কোড ও মোবাইল নম্বর দিয়ে অর্ডারের অবস্থা দেখুন।'],
   contact: ['Contact us', 'WhatsApp-এ মেসেজ করুন অথবা কল করুন।'],
   privacy: ['Privacy policy', 'অর্ডার করার সময় দেওয়া আপনার নাম, ফোন নম্বর ও ঠিকানা আমাদের ডেটাবেসে (Cloudflare) সংরক্ষণ করা হয় এবং WhatsApp মেসেজে যুক্ত হয়। অর্ডার নিশ্চিত ও ডেলিভারি করতে এগুলো ব্যবহার করা হয়। অ্যাকাউন্ট খুললে আপনার নাম, ইমেইল, ফোন, ঠিকানা ও অর্ডারের ইতিহাস রাখা হয়; Google বা Facebook দিয়ে লগইন করলে তাদের থেকে শুধু নাম, ইমেইল ও প্রোফাইল ছবির লিংক আসে। রিভিউ দিলে আপনার নাম, পেশা, রেটিং ও মন্তব্য অনুমোদনের পর সাইটে সবাই দেখতে পাবেন। আপনার তথ্য মুছতে চাইলে আমাদের জানান।'],
   cookie: ['Cookie policy', 'আপনার কার্ট মনে রাখতে ব্রাউজারের লোকাল স্টোরেজ ব্যবহার করা হয়। সাইটে বিজ্ঞাপন ট্র্যাকার নেই। ফন্ট ও প্রয়োজনীয় লাইব্রেরি Google Fonts এবং jsDelivr থেকে লোড হয়।']
@@ -1239,7 +1239,26 @@ function openPolicy(key) {
     const text = d.policy === 'track' ? 'আমার অর্ডারের অবস্থা জানতে চাই। অর্ডার আইডি: ' : 'আসসালামু আলাইকুম, SIMORINA FASHION সম্পর্কে জানতে চাই।';
     const actions = ['track', 'contact'].includes(d.policy)
       ? `<div class="sheet"><a href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">WhatsApp-এ মেসেজ করুন</a><a href="tel:${esc(CONFIG.phone)}">কল করুন: ${esc(CONFIG.phone)}</a></div>` : '';
+    if (d.policy === 'track') return openTracking(actions);
     openModal(`<h2>${POLICIES[d.policy][0]}</h2><p>${POLICIES[d.policy][1]}</p>${actions}`);
+}
+function openTracking(actions) {
+  openModal(`<h2>অর্ডার ট্র্যাকিং</h2><form class="form" id="trackForm">
+    <label>অর্ডার কোড<input name="code" required maxlength="20" placeholder="#ORD-AB12"></label>
+    <label>মোবাইল নম্বর<input name="phone" type="tel" required maxlength="20" placeholder="01XXXXXXXXX"></label>
+    <button class="btn">স্ট্যাটাস দেখুন</button></form><div id="trackResult" role="status"></div>${actions}`);
+  $('#trackForm').onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(e.target), box = $('#trackResult');
+    box.textContent = 'খোঁজা হচ্ছে...';
+    try {
+      const r = await fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: f.get('code'), phone: phoneOf(f.get('phone')) }) });
+      const o = await r.json();
+      if (!r.ok) { box.textContent = o.error; return; }
+      const names = { pending: 'Pending — যাচাইয়ের অপেক্ষায়', confirmed: 'Confirmed — নিশ্চিত হয়েছে', shipped: 'Shipped — পাঠানো হয়েছে', delivered: 'Delivered — পৌঁছে গেছে', cancelled: 'Cancelled — বাতিল' };
+      box.innerHTML = `<p><b>${esc(o.order_code)}</b><br>স্ট্যাটাস: <b>${esc(names[String(o.status).toLowerCase()] || o.status)}</b><br>মোট: ${tk(o.total)} · ${new Date(o.created_at).toLocaleDateString('bn-BD')}</p>`;
+    } catch { box.textContent = 'সংযোগ হয়নি, আবার চেষ্টা করুন।'; }
+  };
 }
 document.addEventListener('keydown', e => e.key === 'Escape' && closeAll());
 $('#search').oninput = e => { view.q = e.target.value; if (view.q) leaveProduct(); renderGrid(); if (view.q) $('#products').scrollIntoView(); };
