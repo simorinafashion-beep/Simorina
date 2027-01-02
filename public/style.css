@@ -458,6 +458,7 @@ details.form summary{cursor:pointer;font-weight:600;padding:6px 0}
 .price-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .price-line .price b{font-size:24px}
 .off{border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700}
+.price-line .stock{align-self:center;margin:0}
 .stock{align-self:flex-start;background:#eef4ee;color:#2f6b45;border-radius:8px;padding:4px 10px;font-size:13px}
 .stock::before{content:'●';margin-right:6px}
 .stock.none{background:var(--blush);color:var(--rose)}

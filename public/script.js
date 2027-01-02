@@ -871,11 +871,10 @@ function openProduct(id) {
       <div class="info-top"><p class="type-label">${typeOf(p) || (genderOf(p) === 'kids' ? "Kids' Wear" : 'লেডিস ফ্যাশন')}</p>
         <button type="button" class="share" data-share><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Share</button></div>
       <h2>${esc(p.title)}</h2>
-      <div class="price-line">${priceHTML(p)}${off ? `<span class="off">−${off}%</span>` : ''}</div>
-      <p class="stock ${p.in_stock ? '' : 'none'}">${p.in_stock ? 'স্টকে আছে' : 'স্টক শেষ'}</p>
+      <div class="price-line">${priceHTML(p)}${off ? `<span class="off">−${off}%</span>` : ''}<span class="stock ${p.in_stock ? '' : 'none'}">${p.in_stock ? 'স্টকে আছে' : 'স্টক শেষ'}</span></div>
       ${p.details ? `<p class="long">${esc(p.details)}</p>` : ''}
       <div><p class="pick-label"><b>কালার:</b> <span id="colorName">${esc(sel.color)}</span></p>${chips('color', p.colors)}</div>
-      ${both ? `<div><p class="pick-label"><b>টাইপ / Stitching:</b> <span id="typeName">Stitched</span></p><div class="chips type-cards"><button type="button" data-type="Stitched" class="on"><b>Stitched</b><small>রেডি মেইড (সাইজ প্রযোজ্য)</small></button><button type="button" data-type="Unstitched" class=""><b>Unstitched</b><small>আনস্টিচড (Free Size)</small></button></div></div>` : ''}
+      ${both ? `<div><p class="pick-label"><b>টাইপ / Stitching:</b> <span id="typeName">Stitched</span></p><div class="chips type-cards"><button type="button" data-type="Stitched" class="on"><b>Stitched</b><small>(সাইজ প্রযোজ্য)</small></button><button type="button" data-type="Unstitched" class=""><b>Unstitched</b><small>(ফ্রি সাইজ)</small></button></div></div>` : ''}
       <div class="size-qty">
         <div id="sizeBox"><p class="pick-label"><b>সাইজ:</b> <span id="sizeName">${esc(sel.size)}</span></p>${chips('size', p.sizes)}</div>
         <div><p class="pick-label"><b>পরিমাণ</b></p><span class="qty"><button data-q="-1" aria-label="কমান">−</button><span id="q">1</span><button data-q="1" aria-label="বাড়ান">+</button></span></div>
