@@ -102,6 +102,7 @@
         </div>
       </div>
       <div class="chips" id="stockChips"></div>
+      <div class="chips" id="catChips"></div>
       <div class="filters"><input id="fMin" type="number" min="0" placeholder="সর্বনিম্ন দাম"><input id="fMax" type="number" min="0" placeholder="সর্বোচ্চ দাম"></div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px">
@@ -168,9 +169,11 @@
     </section>
 
     <section class="page" id="page-users">
-      <h2>ইউজার ম্যানেজমেন্ট</h2>
-      <div class="export-bar"><input type="search" id="userSearch" placeholder="নাম, ইমেইল বা ফোন..."><select id="userProvider"><option value="">সব ধরন</option><option>Google</option><option>ফোন</option><option>ইমেইল</option></select><button type="button" class="btn btn-sm btn-outline" id="userReload">🔄 রিফ্রেশ</button><button type="button" class="btn btn-sm btn-outline" id="userCsv">📥 CSV</button></div>
-      <p id="userStats"></p>
+      <div class="page-header"><h1>ইউজার</h1>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><div class="search-box"><span class="icon">🔍</span><input id="userSearch" placeholder="নাম / ফোন / ইমেইল..."></div><button type="button" class="btn btn-outline" id="userReload">🔄 রিফ্রেশ</button></div></div>
+      <div class="stats-grid" id="userStats"></div>
+      <div class="export-bar"><button type="button" class="btn btn-sm btn-primary" data-export="users:print">🖨️ Print All Users</button><button type="button" class="btn btn-sm btn-outline" data-export="users:csv">📄 CSV</button><button type="button" class="btn btn-sm btn-outline" data-export="users:excel">📊 Excel</button><button type="button" class="btn btn-sm btn-outline" data-export="users:json">📋 JSON</button><button type="button" class="btn btn-sm btn-outline" data-export="users:pdf">📕 PDF</button><button type="button" class="btn btn-sm btn-outline" data-export="users:xml">🧩 XML</button><button type="button" class="btn btn-sm btn-outline" data-export="users:ndjson">🧾 NDJSON</button></div>
+      <div class="chips" id="userChips"></div>
       <div class="card"><div class="table-wrap"><table>
         <thead><tr><th>নাম</th><th>ইমেইল / ফোন</th><th>ধরন</th><th>তৈরির তারিখ</th></tr></thead>
         <tbody id="usersBody"></tbody></table></div></div>

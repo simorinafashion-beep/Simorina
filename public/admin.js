@@ -25,7 +25,7 @@ let orders = [], filteredOrders = [];
 let banners = [], coupons = [], blogs = [];
 let productPage = 1, orderPage = 1;
 const ROWS_PER_PAGE = 20;
-let stockFilter = 'all', orderFilter = 'all';
+let stockFilter = 'all', orderFilter = 'all', catFilter = 'all', userType = 'all';
 let cfg = { phone:SITE_PHONE, in:80, out:150, low:5 };
 let siteData = {};
 
@@ -145,14 +145,17 @@ const userRow = u => ({
   date: new Date(u.created_at).toLocaleDateString('bn-BD')
 });
 function filteredUsers(){
-  const q = $('#userSearch').value.trim().toLowerCase(), t = $('#userProvider').value;
-  return userList.map(userRow).filter(u => (!t || u.type === t) && (!q || `${u.name} ${u.contact}`.toLowerCase().includes(q)));
+  const q = $('#userSearch').value.trim().toLowerCase();
+  return userList.map(userRow).filter(u => (userType === 'all' || u.type === userType) && (!q || `${u.name} ${u.contact}`.toLowerCase().includes(q)));
 }
 function renderUsers(){
   const list = filteredUsers(), pages = Math.max(1, Math.ceil(list.length / 20));
   userPage = Math.min(userPage, pages - 1);
   const all = userList.map(userRow), count = t => all.filter(u => u.type === t).length;
-  $('#userStats').textContent = `মোট ${all.length} · Google ${count('Google')} · ফোন ${count('ফোন')} · ইমেইল ${count('ইমেইল')}`;
+  const kinds = [['all','মোট ইউজার',all.length,'pink'], ['Google','Google',count('Google'),'green'], ['ফোন','ফোন',count('ফোন'),'orange'], ['ইমেইল','ইমেইল',count('ইমেইল'),'purple']];
+  $('#userStats').innerHTML = kinds.map(([,t,n,c]) => `<div class="stat-card ${c}"><h3>${t}</h3><div class="value">${n}</div></div>`).join('');
+  $('#userChips').innerHTML = kinds.map(([k,t,n]) => `<button class="chip ${k===userType?'on':''}" data-v="${k}">${k==='all'?'সব':t} (${n})</button>`).join('');
+  $$('#userChips button').forEach(b => b.onclick = () => { userType = b.dataset.v; userPage = 0; renderUsers(); });
   $('#usersBody').innerHTML = list.slice(userPage * 20, userPage * 20 + 20).map(u => `<tr><td><strong>${esc(u.name)}</strong></td><td>${esc(u.contact)}</td><td><span class="badge badge-green">${u.type}</span></td><td>${u.date}</td></tr>`).join('') || '<tr><td colspan="4">কোনো ইউজার পাওয়া যায়নি</td></tr>';
   $('#userPageInfo').textContent = `${userPage + 1} / ${pages}`;
   $('#userPrev').disabled = !userPage;
@@ -164,20 +167,10 @@ async function loadUsers(){
   userList = (await r.json()).users;
   renderUsers();
 }
-$('#userSearch').oninput = $('#userProvider').onchange = () => { userPage = 0; renderUsers(); };
+$('#userSearch').oninput = () => { userPage = 0; renderUsers(); };
 $('#userReload').onclick = loadUsers;
 $('#userPrev').onclick = () => { userPage--; renderUsers(); };
 $('#userNext').onclick = () => { userPage++; renderUsers(); };
-$('#userCsv').onclick = () => {
-  // = + - @ দিয়ে শুরু হলে Excel ফর্মুলা ধরে, তাই আগে ' বসে
-  const cell = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
-  const rows = [['Name','Contact','Type','Created'], ...filteredUsers().map(u => [u.name, u.contact, u.type, u.date])];
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\n')], { type: 'text/csv' }));
-  a.download = 'simorina-users.csv';
-  a.click();
-};
-
 // ================== নেভিগেশন ==================
 $$('#mainNav a').forEach(link => {
   link.addEventListener('click', e => {
@@ -328,6 +321,7 @@ function renderProducts(){
     if ($('#fMin').value && price < Number($('#fMin').value)) return false;
     if ($('#fMax').value && price > Number($('#fMax').value)) return false;
     if (stockFilter !== 'all' && !!p.in_stock !== (stockFilter === 'in')) return false;
+    if (catFilter !== 'all' && !(p.categories||[]).includes(catFilter)) return false;
     if (!q) return true;
     return [p.title,p.sku,p.fabric,p.work,genderOf(p),typeOf(p),...(p.categories||[]),...(p.colors||[])]
       .join(' ').toLowerCase().includes(q);
@@ -675,6 +669,11 @@ const DATASETS = {
     return { title:'কাস্টমার রিপোর্ট', one:'customer', records, partial:records.length < all.length,
       heads:['নাম','ফোন','ঠিকানা','অর্ডার','মোট কেনা','বাতিল/রিটার্ন','শেষ অর্ডার'],
       rows:records.map(c => [c.name, c.phone, c.address, c.orders, c.total, c.cancelled_or_returned, when(c.last_order)]) };
+  },
+  users: () => {
+    const records = filteredUsers();
+    return { title:'ইউজার রিপোর্ট', one:'user', records, partial:records.length < userList.length,
+      heads:['নাম','ইমেইল/ফোন','ধরন','তৈরির তারিখ'], rows:records.map(u => [u.name, u.contact, u.type, u.date]) };
   },
   logs: () => ({ title:'অ্যাক্টিভিটি লগ (সর্বশেষ ২০০)', one:'log', records:logs,
     heads:['সময়','কে','কাজ','কোথায়','কোনটি'],
@@ -1168,6 +1167,9 @@ function drawChips(){
   };
   make($('#stockChips'), [['all','সব',products.length],['in','স্টকে আছে',products.filter(p=>p.in_stock).length],['out','স্টক শেষ',products.filter(p=>!p.in_stock).length]],
     stockFilter, v => { stockFilter = v; productPage = 1; renderProducts(); drawChips(); });
+  make($('#catChips'), [['all','সব ক্যাটাগরি',products.length], ...Object.entries({new:'New',ready:'Ready to Wear',unstitched:'Unstitched',party:'Party Wear',kids:"Kids' Wear"})
+    .map(([k,t]) => [k,t,products.filter(p=>(p.categories||[]).includes(k)).length])],
+    catFilter, v => { catFilter = v; productPage = 1; renderProducts(); drawChips(); });
   const names = {pending:'পেন্ডিং',confirmed:'কনফার্মড',shipped:'পাঠানো',delivered:'ডেলিভার্ড',cancelled:'বাতিল'};
   make($('#orderChips'), [['all','সব',orders.length], ...Object.entries(names).map(([k,t]) => [k,t,orders.filter(o=>o.status===k).length])],
     orderFilter, v => { orderFilter = v; orderPage = 1; renderOrders(); drawChips(); });
