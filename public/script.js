@@ -729,6 +729,15 @@ function closeAll() {
 }
 function showLayer() { $('#overlay').hidden = false; document.body.classList.add('locked'); }
 
+// অফার পপ-আপ: প্রতি ভিজিটে একবার, হোমপেজ ও প্রোডাক্ট পেজে
+async function showOffer() {
+  const o = (await getJSON('/api/settings').catch(() => ({}))).offer;
+  if (!o || onAccountPath() || sessionStorage.getItem('offerSeen')) return;
+  sessionStorage.setItem('offerSeen', '1');
+  const pct = Math.max(o.all || 0, o.pick || 0);
+  openModal(`${o.image ? `<img src="${esc(o.image)}" alt="অফার" style="width:100%;border-radius:12px">` : ''}<h2 style="text-align:center">${o.all && o.pick && o.all !== o.pick ? 'সর্বোচ্চ ' : o.all ? '' : 'বাছাই করা পণ্যে '}${pct}% ছাড়</h2><p style="text-align:center">${new Date(o.end).toLocaleDateString('bn-BD')} পর্যন্ত</p>`);
+}
+
 function openModal(html) {
   const m = $('#modal');
   $('#menuDrawer').classList.remove('open');
@@ -964,10 +973,11 @@ const drawerHead = title => `<div class="head"><h2>${title}</h2><button class="c
 let coupon = null; // { code, discount, subtotal }
 async function applyCoupon() {
   const code = (form.coupon || '').trim().toUpperCase(), { subtotal } = totals();
+  const base = cart.reduce((n, i) => n + (products.find(p => p.id === i.product_id)?.offer ? 0 : i.price * i.qty), 0);
   const note = $('#couponNote');
   if (!code) { coupon = null; if (note) note.textContent = ''; }
   else {
-    const res = await fetch('/api/coupon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, subtotal }) }).then(r => r.json()).catch(() => ({}));
+    const res = await fetch('/api/coupon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, subtotal: base }) }).then(r => r.json()).catch(() => ({}));
     coupon = res.discount > 0 ? { code, discount: res.discount, subtotal } : null;
     if (note) note.textContent = coupon ? '✓ কুপন যোগ হয়েছে' : 'এই কুপনটি এখন প্রযোজ্য নয়।';
   }
@@ -1260,6 +1270,7 @@ document.addEventListener('click', e => {
   loadCommunity();
   products = await loadProducts();
   syncCart(); renderSections();
+  showOffer();
   const old = new URLSearchParams(location.search).get('p'); // আগের ?p= লিংক
   if (old) history.replaceState(null, '', `/product/${encodeURIComponent(old)}`);
   route();

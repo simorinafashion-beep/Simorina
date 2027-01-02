@@ -188,6 +188,14 @@
         <h1>ব্যানার ম্যানেজমেন্ট</h1>
         <button class="btn btn-primary" id="btnAddBanner">+ নতুন ব্যানার</button>
       </div>
+      <div class="card"><h2 style="font-size:1rem;margin-bottom:10px">🎉 পপ-আপ অফার <span id="ofState"></span></h2><form id="offerForm">
+        <div class="form-row"><div class="form-group"><label>সব প্রোডাক্টে ছাড় % (0 = নেই)</label><input id="ofAll" type="number" min="0" max="90"></div>
+        <div class="form-group"><label>বাছাই করা প্রোডাক্টে ছাড় % (0 = নেই)</label><input id="ofPick" type="number" min="0" max="90"></div></div>
+        <div class="form-row"><div class="form-group"><label>শুরুর তারিখ</label><input id="ofStart" type="date" required></div>
+        <div class="form-group"><label>শেষের তারিখ</label><input id="ofEnd" type="date" required></div></div>
+        <div class="form-group"><label>পপ-আপের ছবি</label><input id="ofImage" type="file" accept="image/*"><img id="ofPreview" alt="" style="max-height:120px;display:block;margin-top:8px"></div>
+        <div class="form-group"><label>বাছাই করা প্রোডাক্ট</label><div id="ofList" style="max-height:220px;overflow:auto"></div></div>
+        <button class="btn btn-primary" data-on="1">✅ অফার চালু করুন</button> <button class="btn btn-outline" data-on="0">⛔ অফার বন্ধ করুন</button></form></div>
       <div class="card">
         <div class="table-wrap">
           <table>

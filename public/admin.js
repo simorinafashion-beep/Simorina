@@ -179,7 +179,7 @@ $$('#mainNav a').forEach(link => {
     $$('.page').forEach(p => p.classList.remove('active'));
     $(`#page-${page}`).classList.add('active');
     ({dashboard:renderDashboard, products:renderProducts, orders:renderOrders,
-      banners:renderBanners, coupons:loadCoupons, blogs:renderBlogs, reviews:loadReviews, customers:renderCustomers, users:loadUsers, logs:loadLogs}[page] || (()=>{}))();
+      banners:() => { renderBanners(); drawOffer(); }, coupons:loadCoupons, blogs:renderBlogs, reviews:loadReviews, customers:renderCustomers, users:loadUsers, logs:loadLogs}[page] || (()=>{}))();
   });
 });
 
@@ -1317,6 +1317,33 @@ async function loadSettings(){
   $('#setLogDays').value = cfg.logDays;
   $('#setPhone').value = cfg.phone; $('#setIn').value = cfg.in; $('#setOut').value = cfg.out; $('#setLow').value = cfg.low;
 }
+async function drawOffer(){
+  await loadSettings();
+  const o = siteData.settings?.offer || {};
+  const today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+  $('#ofState').textContent = !o.on ? '— বন্ধ' : today < o.start ? '— নির্ধারিত' : today > o.end ? '— মেয়াদ শেষ' : '— চালু';
+  $('#ofAll').value = o.all || 0; $('#ofPick').value = o.pick || 0;
+  $('#ofStart').value = o.start || today; $('#ofEnd').value = o.end || today;
+  $('#ofPreview').src = o.image || '';
+  $('#ofList').innerHTML = products.map(p => `<label style="display:block;padding:4px 0"><input type="checkbox" style="width:auto" value="${esc(p.id)}" ${o.ids?.includes(p.id) ? 'checked' : ''}> ${esc(p.title)} — ৳${fmt(p.price)}</label>`).join('');
+}
+$('#offerForm').onsubmit = async e => {
+  e.preventDefault();
+  const on = e.submitter.dataset.on === '1';
+  const num = id => Math.min(90, Math.max(0, Math.round(Number($(id).value) || 0)));
+  const all = num('#ofAll'), pick = num('#ofPick'), ids = [...$$('#ofList input:checked')].map(i => i.value);
+  const start = $('#ofStart').value, end = $('#ofEnd').value;
+  if (on && ((!all && !pick) || (pick && !ids.length) || end < start)) return toast('ছাড়ের হার, বাছাই করা প্রোডাক্ট ও তারিখ ঠিক করে দিন', 'error');
+  try {
+    const file = $('#ofImage').files[0];
+    const image = file ? await uploadImage(file, 'hero-banners') : siteData.settings?.offer?.image || '';
+    const next = { ...siteData, settings:{ ...(siteData.settings || {}), offer:{ on, all, pick, ids, start, end, image } } };
+    const { error } = await sb.from('site_settings').upsert({ id:1, data:next });
+    if (error) throw error;
+    $('#ofImage').value = '';
+    await drawOffer(); toast(on ? 'অফার সেভ হয়েছে' : 'অফার বন্ধ হয়েছে');
+  } catch (err) { toast('সেভ হয়নি: ' + err.message, 'error'); }
+};
 $('#adminPassForm').onsubmit = async e => {
   e.preventDefault();
   if ($('#apNew').value !== $('#apAgain').value) return toast('নতুন পাসওয়ার্ড দুটি মিলছে না', 'error');

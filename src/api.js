@@ -37,7 +37,20 @@ async function settings(env) {
   return row ? safeJsonParse(row.data, {}) : {};
 }
 
+// পপ-আপ অফার: চালু থাকলে ও আজ (ঢাকা) তারিখের ভেতরে হলে
+async function liveOffer(env) {
+  const o = (await settings(env)).settings?.offer;
+  const today = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+  return o?.on && o.start <= today && today <= o.end ? o : null;
+}
+// ডাটাবেসের দাম বদলায় না, শুধু দেখানো ও অর্ডারের দাম; দুই ছাড় যোগ হয় না
+function withOffer(p, o) {
+  const pct = !o ? 0 : o.pick > 0 && o.ids?.includes(p.id) ? o.pick : o.all > 0 ? o.all : 0;
+  return pct ? { ...p, sale_price: Math.round(p.price * (100 - Math.min(pct, 90)) / 100), offer: pct } : p;
+}
+
 async function discountFor(env, code, subtotal) {
+  if ((await liveOffer(env))?.all > 0) return null;
   const c = await one(env, `SELECT * FROM coupons WHERE code=? AND active=1 AND min_order<=?
     AND (expiry_date IS NULL OR expiry_date>=date('now','+6 hours'))
     AND (max_uses IS NULL OR used_count<max_uses)`, code, subtotal);
@@ -61,14 +74,16 @@ async function placeOrder(request, env) {
   if (recent.n >= 3) return fail('too many orders', 429);
 
   const items = [];
-  let subtotal = 0;
+  let subtotal = 0, couponBase = 0;
+  const offer = await liveOffer(env);
   for (const item of b.items) {
     const row = await one(env, 'SELECT * FROM products WHERE id=? AND in_stock=1', String(item?.product_id || ''));
     if (!row) return fail('product unavailable');
-    const p = product(row), qty = item.qty;
+    const p = withOffer(product(row), offer), qty = item.qty;
     if (!Number.isInteger(qty) || qty < 1 || qty > 20 || !p.sizes.includes(item.size) || !p.colors.includes(item.color)) return fail('invalid item');
     const price = p.sale_price ?? p.price;
     subtotal += price * qty;
+    if (!p.offer) couponBase += price * qty;
     items.push({ product_id: p.id, sku: p.sku, name: p.title, size: item.size, color: item.color, qty, price });
   }
 
@@ -81,7 +96,7 @@ async function placeOrder(request, env) {
   const coupon = String(b.coupon_code || '').trim().toUpperCase() || null;
   let discount = 0;
   if (coupon) {
-    discount = await discountFor(env, coupon, subtotal);
+    discount = couponBase ? await discountFor(env, coupon, couponBase) : null;
     if (discount === null) return fail('invalid coupon');
     const used = await env.DB.prepare('UPDATE coupons SET used_count=used_count+1 WHERE code=? AND (max_uses IS NULL OR used_count<max_uses)').bind(coupon).run();
     if (!used.meta.changes) return fail('invalid coupon');
@@ -112,9 +127,12 @@ export async function api(request, env, url, ctx) {
   const route = `${request.method} ${url.pathname}`;
   if (url.pathname.startsWith('/api/auth/')) return auth(request, env, url, ctx);
   if (url.pathname.startsWith('/api/admin/')) return admin(request, env, url, ctx);
-  if (route === 'GET /api/products') return json((await all(env, 'SELECT * FROM products ORDER BY created_at DESC')).map(product));
+  if (route === 'GET /api/products') {
+    const offer = await liveOffer(env);
+    return json((await all(env, 'SELECT * FROM products ORDER BY created_at DESC')).map(r => withOffer(product(r), offer)));
+  }
   if (route === 'GET /api/banners') return json((await all(env, 'SELECT * FROM hero_banners WHERE is_active=1 ORDER BY sort_order, created_at DESC')).map(b => ({ ...b, image_url: normalizeMediaUrl(b.image_url) })));
-  if (route === 'GET /api/settings') return json(await settings(env));
+  if (route === 'GET /api/settings') return json({ ...(await settings(env)), offer: await liveOffer(env) });
   if (route === 'POST /api/coupon') {
     const b = await request.json().catch(() => ({}));
     return json({ discount: await discountFor(env, String(b?.code || '').trim().toUpperCase(), Number(b?.subtotal) || 0) });
